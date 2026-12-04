@@ -1,0 +1,61 @@
+135751 placements checked; minimum expected load shed 3.2619%, reached by 1 placement(s)
+  line 4 x1  line 13 x2  line 29 x1  
+second-best value 3.3906%
+score 3.2619%: 0 non-converged cases not yet re-solved could change it
+score 6.8698%: 0 non-converged cases not yet re-solved could change it
+score 9.2543%: 0 non-converged cases not yet re-solved could change it
+score 10.3923%: 0 non-converged cases not yet re-solved could change it
+score 11.2818%: 0 non-converged cases not yet re-solved could change it
+score 11.8550%: 0 non-converged cases not yet re-solved could change it
+
+Table 1 / 6 (expected load shed, %)
+ k   final:course corrected   robust:course corrected   none:course corrected
+ 1     3.2619    3.2619     3.2619    3.2619     5.0606    5.0606
+ 2     6.6512    8.4378     6.8698    6.8698    15.3036   15.3036
+ 3     8.7022   11.9500     9.2543    9.2543    25.7710   25.7710
+ 4     9.9779   14.2471    10.3923   10.3923    28.8162   28.8162
+ 5    10.7496   15.3402    11.2818   11.2818    32.7117   36.1031
+ 6    10.9525   16.2403    11.8550   11.8550    35.7393   36.1031
+
+Table 2: none / random / single / draft / final
+    5.0606    5.0606    3.2619    3.2619    3.2619
+   15.3036   15.3036   15.3036    6.8698    6.6512
+   25.7710   19.2893   21.3482    9.3667    8.7022
+   28.8162   19.1570   24.1869   10.6048    9.9779
+   32.7117   25.8807   26.5351   12.0138   10.7496
+   35.7393   20.0294   29.4815   11.5518   10.9525
+
+Table 3: scored, within 0.1, within 0.5, 1-move median, max, remove min, max (pp)
+   1.0e+05 *
+
+    1.3575         0    0.1234    0.0000    0.0000    0.0000    0.0000
+    0.6725    0.0001    0.0264    0.0000    0.0000    0.0000    0.0000
+    0.7697    0.0001    0.0003    0.0000    0.0000    0.0000    0.0000
+    1.2958    0.0000    0.0061    0.0000    0.0000    0.0000    0.0000
+    0.3089    0.0001    0.0035    0.0000    0.0000    0.0000    0.0000
+    0.1660    0.0001    0.0016    0.0000    0.0000    0.0000    0.0000
+
+Table 4 (rows: none, k = 1..6; columns: j = 1..6)
+    5.0606   15.3036   25.7710   28.8162   32.7117   35.7393
+    3.2619   15.3036   25.7710   28.5307   32.7117   35.7197
+    3.5122    6.6512   11.6053   15.6577   17.8260   20.8888
+    3.5122    6.4051    8.7022   11.3160   14.2161   16.8264
+    3.5122    5.8094    8.0615    9.9779   12.5202   15.0556
+    2.3532    4.6503    6.9025    8.8407   10.7496   12.6878
+    2.3532    4.6053    6.2676    7.8092    9.3917   10.9525
+
+robust one-move median (pp): [0.167 1.62 1.11 1.6 1.27 1.29]
+failed outcomes in chosen attacks: [0 0 0 0 0 0] (final, course), [0 0 0 0 0 0] (robust, corrected)
+open cases that could change robust scores: [0 0 0 0 0 0]
+           total: 70094
+       converged: 6031
+          qrelax: 56076
+           never: 7987
+    medianQrelax: 0.1318
+          bySize: [0 2 95 1912 23412 44673]
+
+    {[6]}    {41×1 double}
+
+    {[3]}    {41×1 double}
+    {[5]}    {41×1 double}
+

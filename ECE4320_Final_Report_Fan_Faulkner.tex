@@ -1,67 +1,68 @@
 \documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+% "final" is the camera-ready ACL format without line numbers
+% ("review" adds line numbers and hides the authors)
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{lmodern}
 \usepackage{microtype}
+\usepackage{inconsolata}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{adjustbox}
 \usepackage{enumitem}
-\usepackage[hyphens]{url}
-\usepackage[hidelinks]{hyperref}
-\setlist{itemsep=2pt,topsep=4pt}
-\setlength{\parskip}{4pt}
-\setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=1pt,topsep=3pt}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\setlength\titlebox{6.5cm}
+
 \title{Where to Place Missile Defenses on a Synthetic Model of Ukraine's Transmission Grid}
-\author{\textbf{Ziyan Fan and Sawyer Faulkner}\\[2pt] \normalsize  ECE 4320 $\cdot$ Fall 2026 $\cdot$ Course Project, Task 1: Best Defense Locations}
-\date{ December 8, 2026}
+\author{Ziyan Fan \and Sawyer Faulkner \\ \normalfont ECE 4320, Fall 2026 \\ \normalfont Course Project, Task 1: Best Defense Locations \\ \normalfont December 8, 2026}
 
 \begin{document}
 \maketitle
 
-\section*{Executive Summary}
-
+\begin{abstract}
 Russia's campaign against Ukraine's power system has made the placement of scarce air defenses a central question for grid security. Acting as advisors to Ukraine's defense ministry, we used the course's synthetic 32-bus model of Ukraine's grid to decide where to place 4$k$ missile-defense units on transmission lines against an attacker who sees the defenses and then targets up to $k$ lines, for $k$ = 1 to 6.
+\end{abstract}
+
+\section*{Executive Summary}
 
 \begin{itemize}
   \item \textbf{Recommendation.} The recommended placements (Table~\ref{tab:1}) hold the expected load shed to 3.26\%, 6.65\%, 8.70\%, 9.98\%, 10.75\% and 10.95\% of demand for $k$ = 1 to 6, compared with 5.06\% to 35.74\% without defenses: a reduction of up to 69\%. All values were confirmed with the unmodified course simulator in MATLAB.
   \item \textbf{Where to defend.} Every placement protects the same core: the sole connection to the Kharkiv-area load (line 13), the line from the largest generator to the largest load in the Donbas (line 12), a feeder into the Kyiv area (line 11), the Odesa generator connection (line 2), the Dnipro--Kryvyi Rih link (line 28), and the sole connection to southern Crimea (line 4). Additional units spread to secondary lines in the west and south as the attacker grows stronger, with at most three units per line.
-  \item \textbf{How we found them.} We wrote an exact, much faster copy of the course simulator and ran a local search with random restarts from several heuristic starting plans, scoring more than 200,000 placements. The search improves on our status-update plans by up to 1.26 percentage points and on simple rules by up to 16 points. For $k$ = 1, checking all 135,751 possible placements in MATLAB proves the recommendation is the unique optimum.
+  \item \textbf{How we found them.} We wrote an exact, much faster MATLAB version of the course simulator and ran a local search with random restarts from several heuristic starting plans, scoring more than 330,000 placements. The search improves on our status-update plans by up to 1.26 percentage points and on simple rules by up to 18.5 points. For $k$ = 1, checking all 135,751 possible placements in MATLAB proves the recommendation is the unique optimum.
   \item \textbf{Sensitivity.} A few alternatives perform within 0.1 points, differing in one or two units, but moving any unit typically costs about 1 point, and placements designed for an attacker with three or more lines still cut the damage of a six-line attack by more than half.
   \item \textbf{Limitation found, and a fix.} The course data count the 4.3\% of power-flow cases that did not converge as harmless. Re-solving the 70,094 such cases that matter showed that most are islands that cannot be operated. Counting them raises the expected load shed of our placements by up to 5.3 points, because the attacker then targets lines 5 and 15 in the north-west. Searching again on the corrected data gave \emph{data-robust} placements (Table~\ref{tab:6}) that move two to five units, mainly onto line 5. They cost 0.2 to 0.9 points by the course simulator's measure but hold the corrected expected load shed to 3.26\% to 11.86\%, 1.6 to 4.4 points below the placements of Table~\ref{tab:1}. We recommend them for an actual deployment.
 \end{itemize}
 
 \section{Introduction: Ukraine's Energy Crisis}\label{sec:1}
 
-Russia's strikes on Ukraine's power system intensified again in November 2026. On the night of November 8, attacks on energy facilities in Dnipropetrovsk region left more than 600,000 residents without power, and about 850,000 people lost power nationwide; President Zelenskyy reported that Russia had fired 115 missiles and more than 3,000 attack drones at Ukraine in the preceding week \cite{r1}. Two weeks later, repeated strikes seriously damaged the network serving Odesa, forcing schools into remote instruction and halting the city's electric public transit \cite{r2}. These outages matter far beyond the lights: heat, water pumping, hospitals, and transportation all depend on electricity, and during winter a prolonged outage is a humanitarian emergency.
+Russia's strikes on Ukraine's power system intensified again in November 2026. On the night of November 8, attacks on energy facilities in Dnipropetrovsk region left more than 600,000 residents without power, and about 850,000 people lost power nationwide; President Zelenskyy reported that Russia had fired 115 missiles and more than 3,000 attack drones at Ukraine in the preceding week \cite{rennolds2026}. Two weeks later, repeated strikes seriously damaged the network serving Odesa, forcing schools into remote instruction and halting the city's electric public transit \cite{terajima2026}. These outages matter far beyond the lights: heat, water pumping, hospitals, and transportation all depend on electricity, and during winter a prolonged outage is a humanitarian emergency.
 
-The transmission network is a central part of this problem. The International Energy Agency's 2026 pre-winter assessment finds that internal network bottlenecks leave Ukraine's eastern regions most exposed, that few local generators or batteries can keep operating in island mode when the grid is cut, and that critical substation equipment takes six to nine months to deliver \cite{r3}. It recommends physical protection of key substations, dispersed stocks of transformers and switchgear, and batteries and inverters that can keep islanded areas running \cite{r3}. Ukrenergo has identified 18 priority substations that are critical for nuclear output, cross-border trade, and black-start capability, and is equipping them with active and passive defenses; the IEA cautions, however, that many assets remain partially or fully unprotected because retrofitting is complex and costly \cite{r3}. Protection resources are therefore scarce, and the attacker adapts. Data from the Centre for Information Resilience show that strikes on small substations rose from 31\% of verified attacks on the energy system in October 2024 through April 2025 to 58\% in the same months of 2025--26, as Russia used inexpensive drones to hit targets that air defenses concentrated on large plants could not cover \cite{r4}. Ukraine has 115 to 120 high-voltage substations to protect but more than 3,000 smaller transformer sites \cite{r4}.
+The transmission network is a central part of this problem. The International Energy Agency's 2026 pre-winter assessment finds that internal network bottlenecks leave Ukraine's eastern regions most exposed, that few local generators or batteries can keep operating in island mode when the grid is cut, and that critical substation equipment takes six to nine months to deliver \cite{iea2026}. It recommends physical protection of key substations, dispersed stocks of transformers and switchgear, and batteries and inverters that can keep islanded areas running \cite{iea2026}. Ukrenergo has identified 18 priority substations that are critical for nuclear output, cross-border trade, and black-start capability, and is equipping them with active and passive defenses; the IEA cautions, however, that many assets remain partially or fully unprotected because retrofitting is complex and costly \cite{iea2026}. Protection resources are therefore scarce, and the attacker adapts. Data from the Centre for Information Resilience show that strikes on small substations rose from 31\% of verified attacks on the energy system in October 2024 through April 2025 to 58\% in the same months of 2025--26, as Russia used inexpensive drones to hit targets that air defenses concentrated on large plants could not cover \cite{hunder2026}. Ukraine has 115 to 120 high-voltage substations to protect but more than 3,000 smaller transformer sites \cite{hunder2026}.
 
-These conditions raise questions that apply to energy infrastructure in any war. Should a defender concentrate protection on the few assets whose loss is most damaging, or spread it so that no cheap attack succeeds? How should the defender account for an attacker who observes the defenses and then chooses targets? How much resilience comes from protecting the grid itself versus from decentralizing generation so that any single strike matters less \cite{r3}? Operations researchers have studied these questions as attacker--defender games. Salmeron, Wood, and Baldick formulated grid interdiction as a bilevel optimization problem that identifies the most disruptive coordinated attacks on lines, transformers, and generators \cite{r5}. Brown et al. extended such models to defender--attacker--defender problems for planning protection of critical infrastructure \cite{r6}, and Yuan, Zhao, and Zeng solved a tri-level power-grid protection model exactly and showed that it outperforms heuristic protection plans \cite{r7}.
+These conditions raise questions that apply to energy infrastructure in any war. Should a defender concentrate protection on the few assets whose loss is most damaging, or spread it so that no cheap attack succeeds? How should the defender account for an attacker who observes the defenses and then chooses targets? How much resilience comes from protecting the grid itself versus from decentralizing generation so that any single strike matters less \cite{iea2026}? Operations researchers have studied these questions as attacker--defender games. Salmeron, Wood, and Baldick formulated grid interdiction as a bilevel optimization problem that identifies the most disruptive coordinated attacks on lines, transformers, and generators \cite{salmeron2004}. Brown et al. extended such models to defender--attacker--defender problems for planning protection of critical infrastructure \cite{brown2006}, and Yuan, Zhao, and Zeng solved a tri-level power-grid protection model exactly and showed that it outperforms heuristic protection plans \cite{yuan2014}.
 
-This report applies the same reasoning to the course's synthetic model of Ukraine's transmission grid \cite{r8,r9}. Acting as advisors to Ukraine's defense ministry, we recommend where to place a limited number of missile-defense units on transmission lines for attackers who can target one to six lines, estimate the expected load shedding that results, measure how sensitive the recommendations are, and extract rules of thumb that a planner could apply to other networks.
+This report applies the same reasoning to the course's synthetic model of Ukraine's transmission grid \cite{harris2023,molzahn2026}. Acting as advisors to Ukraine's defense ministry, we recommend where to place a limited number of missile-defense units on transmission lines for attackers who can target one to six lines, estimate the expected load shedding that results, measure how sensitive the recommendations are, and extract rules of thumb that a planner could apply to other networks.
 
 \section{Attack and Defense Model}\label{sec:2}
 
-\textbf{Network.} The test case has 32 buses, 10 generators with 3,309 MW of total capacity, and 41 transmission lines serving 2,875 MW of demand at a single point in time \cite{r8,r9}. Buses are placed at locations in Ukraine and generation roughly matches the country's major plants, but the network is synthetic and does not reproduce the real grid. Figure~\ref{fig:1} shows the network with the line numbers used throughout this report; line numbers are the rows of \texttt{mpc.branch} in \texttt{ukraine.m}.
+\textbf{Network.} The test case has 32 buses, 10 generators with 3,309 MW of total capacity, and 41 transmission lines serving 2,875 MW of demand at a single point in time \cite{harris2023,molzahn2026}. Buses are placed at locations in Ukraine and generation roughly matches the country's major plants, but the network is synthetic and does not reproduce the real grid. Figure~\ref{fig:1} shows the network with the line numbers used throughout this report; line numbers are the rows of \texttt{mpc.branch} in \texttt{ukraine.m}.
 
-\begin{figure}[!htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/fig1_network.png}
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{figures/fig1_network.png}
 \caption{The synthetic 32-bus network. Squares are generator buses and circles are load buses; marker area grows with capacity or demand. Boxed numbers are line (branch) numbers.}\label{fig:1}
-\end{figure}
+\end{figure*}
 
-\textbf{Grid response.} After a set of lines fails, the system operator redispatches generators by solving an AC optimal power flow that minimizes load shedding; loads may be curtailed if no feasible operating point serves them all \cite{r9}. The course precomputed the resulting load shed, as a fraction of total demand, for every combination of up to six line outages (5,358,577 cases) \cite{r9}.
+\textbf{Grid response.} After a set of lines fails, the system operator redispatches generators by solving an AC optimal power flow that minimizes load shedding; loads may be curtailed if no feasible operating point serves them all \cite{molzahn2026}. The course precomputed the resulting load shed, as a fraction of total demand, for every combination of up to six line outages (5,358,577 cases) \cite{molzahn2026}.
 
-\textbf{Defense.} The defender has 4 $\times$ \texttt{num\_\allowbreak{}attack} defense units and may place any number of them on each line. Each attack misses with probability 0.20, and each defense unit on the targeted line independently intercepts it with probability 0.33. An attack on a line with $d$ units therefore destroys it with probability 0.80 $\times$ 0.67\^{}$d$: 80\% with no units, 54\% with one, 36\% with two, 24\% with three, and 16\% with four \cite{r9}.
+\textbf{Defense.} The defender has 4 $\times$ \texttt{num\_\allowbreak{}attack} defense units and may place any number of them on each line. Each attack misses with probability 0.20, and each defense unit on the targeted line independently intercepts it with probability 0.33. An attack on a line with $d$ units therefore destroys it with probability 0.80 $\times$ $0.67^{d}$: 80\% with no units, 54\% with one, 36\% with two, 24\% with three, and 16\% with four \cite{molzahn2026}.
 
-\textbf{Attack.} The attacker sees the defenses and then chooses up to \texttt{num\_\allowbreak{}attack} distinct lines. For each candidate target set the simulator enumerates every combination of successful and failed attempts, weights each combination's load shed by its probability, and keeps the target set with the largest expected load shed. To save time it skips target sets whose load shed when every targeted line fails does not exceed the best expected value found so far. Because the load shed does not always increase as more lines fail, this makes the attacker near-optimal rather than exactly optimal \cite{r9}. The defender's score for a placement is the expected load shed of the attack the simulator selects. We kept every parameter in \texttt{setParameters.m} fixed, as Task 1 requires.
+\textbf{Attack.} The attacker sees the defenses and then chooses up to \texttt{num\_\allowbreak{}attack} distinct lines. For each candidate target set the simulator enumerates every combination of successful and failed attempts, weights each combination's load shed by its probability, and keeps the target set with the largest expected load shed. To save time it skips target sets whose load shed when every targeted line fails does not exceed the best expected value found so far. Because the load shed does not always increase as more lines fail, this makes the attacker near-optimal rather than exactly optimal \cite{molzahn2026}. The defender's score for a placement is the expected load shed of the attack the simulator selects. We kept every parameter in \texttt{setParameters.m} fixed, as Task 1 requires.
 
 \section{Methodology}\label{sec:3}
 
@@ -75,22 +76,22 @@ Our goal was to find, for each attacker capability \texttt{num\_\allowbreak{}att
   \item \emph{Multi-line tail rule (p = 2, 8, 24):} take the 500 most damaging converged contingencies of each size up to $k$, weight each by its load shed times the probability that all its lines fail, and add units one at a time to the line that most reduces the sum of these weights raised to the power $p$. Larger $p$ focuses on the most severe remaining contingencies.
 \end{itemize}
 
-\textbf{Stage 2: A fast, exact copy of the simulator.} The course simulator takes from a fraction of a second ($k$ $\le$ 4) to several minutes (277 s for one $k$ = 5 placement on our laptop, and longer for $k$ = 6) per placement, which limits how many placements can be compared. We rewrote its calculation in vectorized Python (\texttt{analysis/\allowbreak{}fastsim.py}). The rewrite precomputes, for every target set, the load shed of each of its possible outcomes and evaluates all target sets at once. It reproduces the simulator's search order and pruning rule exactly, so it returns the same attack and the same number. We also used one exact shortcut: the data are ordered by outage size, so after scoring all target sets with fewer than $k$ lines, any $k$-line set whose all-fail load shed is below the running best will always be skipped by the simulator and need not be evaluated. The rewrite matched the simulator's no-defense values for every $k$ and matched the full calculation to within 10$^{-14}$ on 83 random placements. It scores a 6-line placement in about 0.4--1.5 s instead of many minutes.
+\textbf{Stage 2: A fast, exact version of the simulator.} The course simulator takes from a fraction of a second ($k$ $\le$ 4) to several minutes (277 s for one $k$ = 5 placement on our laptop) or hours (about 2.6 h for $k$ = 6) per placement, because it looks up each outcome in the 5.4-million-case table one at a time. This limits how many placements can be compared. We rewrote its calculation as vectorized MATLAB (\texttt{fast\_\allowbreak{}attack.m}). The rewrite precomputes, for every target set, the table entries of each of its possible outcomes (\texttt{fast\_\allowbreak{}attack\_\allowbreak{}prepare.m}) and evaluates all target sets at once. It reproduces the simulator's search order and pruning rule exactly, so it returns the same attack and the same number. It also uses one exact shortcut: the data are ordered by outage size, so after scoring all target sets with fewer than $k$ lines, any $k$-line set whose all-fail load shed is below the running best will always be skipped by the simulator and need not be evaluated. We checked the rewrite against the course code on 71 values (no defense, the recommended and data-robust placements, and random placements, on both data sets; \texttt{verify\_\allowbreak{}with\_\allowbreak{}fast\_\allowbreak{}attack.m}), and all 71 match to within 10$^{-16}$. It scores a 6-line placement in under a second instead of hours.
 
-\textbf{Stage 3: Local search with restarts.} Starting from each heuristic plan (and, for $k$ $\ge$ 5, from the previous budget's best plan with extra units added), we repeatedly moved one defense unit from one line to another whenever the move lowered the expected load shed, until no single move helped (\texttt{analysis/\allowbreak{}search\_\allowbreak{}placements.py} and \texttt{analysis/\allowbreak{}search\_\allowbreak{}inc.py}). We then perturbed the best plan by moving two to several random units and searched again, keeping any improvement. For $k$ = 5 and 6, a move only changes the attack sets that contain the two lines involved, so we rescored only those sets. Every placement scored during the search was saved, which provides thousands of alternatives for the sensitivity analysis.
+\textbf{Stage 3: Local search with restarts.} Starting from each heuristic plan, from the previous budget's best plan with four units added by the tail rule, and from the best plan of an earlier exploratory search, we repeatedly made the single move of one defense unit from one line to another that lowered the expected load shed the most, until no single move helped (\texttt{search\_\allowbreak{}defense.m}, driven by \texttt{run\_\allowbreak{}matlab\_\allowbreak{}search.m}). We then perturbed the best plan by moving between two and a third of its units at random and searched again, keeping any improvement: 100 times for $k$ $\le$ 4, 10 times for $k$ = 5, and 6 times for $k$ = 6. For $k$ = 5 and 6, a move only changes the attack sets that contain the two lines involved, so we rescored only those sets (\texttt{AttackScorer.m}, about 0.15 s per move). Every placement scored during the search was saved, which provides thousands of alternatives for the sensitivity analysis.
 
-\textbf{Stage 4: Verification with the course code.} The final placements were scored with the unmodified course function \texttt{simulate\_\allowbreak{}attack} in MATLAB (\texttt{verify\_\allowbreak{}final\_\allowbreak{}placements.m}), which also checks the budget and confirms that the outcome probabilities sum to one and reproduce the reported expected value. All values in Table~\ref{tab:1} come from that verification run, and they match the Python copy to every reported digit.
+\textbf{Stage 4: Verification with the course code.} The final placements were scored with the unmodified course function \texttt{simulate\_\allowbreak{}attack} in MATLAB (\texttt{verify\_\allowbreak{}final\_\allowbreak{}placements.m}), which also checks the budget and confirms that the outcome probabilities sum to one and reproduce the reported expected value. All values in Table~\ref{tab:1} come from that verification run, and they match \texttt{fast\_\allowbreak{}attack.m} to within 10$^{-16}$.
 
-\textbf{Stage 5: Checking the data.} Finally, we re-solved, with MATPOWER \cite{r10} in MATLAB, the non-converged contingencies that could change our results, re-scored the placements with the corrected values (Section 6.3), and repeated the search on the corrected data (Section 6.4).
+\textbf{Stage 5: Checking the data.} Finally, we re-solved, with MATPOWER \cite{zimmerman2011} in MATLAB, the non-converged contingencies that could change our results, re-scored the placements with the corrected values (Section 6.3), and repeated the search on the corrected data (Section 6.4).
 
 \section{Recommended Defense Locations}\label{sec:4}
 
 Table~\ref{tab:1} lists the recommended placement for each attacker capability and the expected load shed reported by the course simulator. Figure~\ref{fig:2} shows the same placements on the map. With the recommended placements, the expected load shed grows only from 3.26\% to 10.95\% as the attacker's capability grows from one to six lines, while without defenses it grows from 5.06\% to 35.74\%. Against the strongest attacker, the 24 defense units remove more than two thirds of the expected damage.
 
-\begin{table}[!htbp]
+\begin{table*}[t]
 \centering\small
 \caption{Recommended placements (line number $\times$ number of units) and expected load shed from the course simulator, \texttt{simulate\_\allowbreak{}attack}. ``Targets'' are the lines the attacker selects against the recommended placement.}\label{tab:1}
-\begin{tabularx}{\linewidth}{lrYrrrl}
+\begin{tabularx}{\textwidth}{lrYrrrl}
 \toprule
 $k$ & Units & Recommended placement (line $\times$ units) & No defense & Recommended & Reduction & Targets \\
 \midrule
@@ -102,13 +103,13 @@ $k$ & Units & Recommended placement (line $\times$ units) & No defense & Recomme
 6 & 24 & 2$\times$2, 3$\times$2, 4$\times$2, 11$\times$3, 12$\times$3, 13$\times$2, 21$\times$2, 25$\times$1, 26$\times$1, 28$\times$3, 29$\times$1, 30$\times$1, 33$\times$1 & 35.74\% & 10.95\% & 69\% & 19, 21, 26, 27, 29, 33 \\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
-\begin{figure}[!htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/fig2_placements.png}
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{figures/fig2_placements.png}
 \caption{Recommended placements for each attacker capability. Blue lines are defended; the number on each defended line is its number of units, and darker blue means more units. Orange squares are generators and gray circles are loads (area grows with capacity or demand).}\label{fig:2}
-\end{figure}
+\end{figure*}
 
 The placements share a common core. Five lines are defended for every $k$ $\ge$ 2, and they protect the largest loads and the generators that serve them:
 
@@ -122,21 +123,22 @@ The placements share a common core. Five lines are defended for every $k$ $\ge$ 
 
 Line 4, the only connection to the 123 MW load at bus 24 in southern Crimea, is also defended at every $k$. As the attacker grows stronger, the plan does not add many units to these core lines (no line ever receives more than three units). Instead, it spreads units to secondary lines in the west (lines 21, 26, 27 and 33, around the Rivne, Ivano-Frankivsk and Lviv areas) and to southern and central lines (lines 3, 25 and 29, and line 30, the second Kyiv feeder). With $k$ = 1 the defenses cover 3 lines, and with $k$ = 6 they cover 13.
 
-The attacker's choice also changes character. Against the recommended $k$ = 4 placement, the attacker targets lines 2, 3, 11 and 30 (Figure~\ref{fig:5}). Lines 2 and 11 carry three units each, so all four attacks succeed together with probability of only 3.7\%, and most of the expected damage comes from partial successes. In general, a good placement leaves the attacker choosing among many attacks of similar, moderate value instead of a few attacks of high value.
+The attacker's choice also changes character. Against the recommended $k$ = 4 placement, the attacker targets lines 2, 3, 11 and 30 (Figure~\ref{fig:3}). Lines 2 and 11 carry three units each, so all four attacks succeed together with probability of only 3.7\%, and most of the expected damage comes from partial successes. In general, a good placement leaves the attacker choosing among many attacks of similar, moderate value instead of a few attacks of high value.
 
-\begin{figure}[!htbp]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/fig5_outcome_k4.png}
-\caption{Course visualization () of the outcome in which every line targeted against the recommended k = 4 placement fails: lines 2, 3, 11 and 30 are all destroyed (dashed red), and 39.5\% of demand is shed. This outcome has probability 3.7\%; averaged over all 16 outcomes, the expected load shed is 9.98\%. Blue triangles show defense units, and the percentage on each line is its power flow as a share of its rating.}\label{fig:5}
-\end{figure}
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{figures/fig3_outcome_k4.png}
+\caption{Course visualization (\texttt{displayOutcome}) of the outcome in which every line targeted against the recommended $k$ = 4 placement fails: lines 2, 3, 11 and 30 are all destroyed (dashed red), and 39.5\% of demand is shed. This outcome has probability 3.7\%; averaged over all 16 outcomes, the expected load shed is 9.98\%. Blue triangles show defense units, and the percentage on each line is its power flow as a share of its rating.}\label{fig:3}
+\end{figure*}
 
 \section{Comparison with Alternative Approaches}\label{sec:5}
 
-Table~\ref{tab:2} and Figure~\ref{fig:3} compare the recommended placements with the alternatives we considered. The two simple rules are only modestly better than no defense once the attacker can target two or more lines. The single-outage rule concentrates units on the lines whose individual loss is most damaging, but a two-line attack simply moves to undefended pairs. Spreading one unit across many lines at random also leaves the most damaging pairs exposed. The multi-line tail rule used in our status update (the ``draft'' plan) already captures most of the benefit, because it accounts for the damage of multi-line contingencies. The local search improved on it for every $k$ $\ge$ 2, by 0.22 percentage points (pp) at $k$ = 2 and by 1.26 pp (a 10.5\% relative reduction) at $k$ = 5.
+Table~\ref{tab:2} and Figure~\ref{fig:4} compare the recommended placements with the alternatives we considered. The two simple rules are only modestly better than no defense once the attacker can target two or more lines. The single-outage rule concentrates units on the lines whose individual loss is most damaging, but a two-line attack simply moves to undefended pairs. Spreading one unit across many lines at random also leaves the most damaging pairs exposed. The multi-line tail rule used in our status update (the ``draft'' plan) already captures most of the benefit, because it accounts for the damage of multi-line contingencies. The local search improved on it for every $k$ $\ge$ 2, by 0.22 percentage points (pp) at $k$ = 2, by 1.26 pp (a 10.5\% relative reduction) at $k$ = 5, and by 0.60 pp at $k$ = 6.
 
-\begin{table}[!htbp]
+\begin{table}[t]
 \centering\small
-\caption{Expected load shed (\% of demand) of each approach. The $k$ = 6 values of the simple rules were not computed because the course simulator takes several minutes per evaluation at $k$ = 6.}\label{tab:2}
+\caption{Expected load shed (\% of demand) of each approach. The $k$ = 6 values of the simple rules and the draft were computed with \texttt{fast\_\allowbreak{}attack.m}, because the course simulator takes hours per evaluation at $k$ = 6; all other values match the course simulator.}\label{tab:2}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lrrrrr}
 \toprule
 $k$ & No defense & \begin{tabular}[b]{@{}r@{}}Random\\spread\end{tabular} & \begin{tabular}[b]{@{}r@{}}Single-outage\\rule\end{tabular} & \begin{tabular}[b]{@{}r@{}}Draft\\(tail rule)\end{tabular} & Recommended \\
@@ -146,15 +148,16 @@ $k$ & No defense & \begin{tabular}[b]{@{}r@{}}Random\\spread\end{tabular} & \beg
 3 & 25.77 & 19.29 & 21.35 & 9.37 & 8.70 \\
 4 & 28.82 & 19.16 & 24.19 & 10.60 & 9.98 \\
 5 & 32.71 & 25.88 & 26.54 & 12.01 & 10.75 \\
-6 & 35.74 & --- & --- & --- & 10.95 \\
+6 & 35.74 & 20.03 & 29.48 & 11.55 & 10.95 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/fig3_methods.png}
-\caption{Expected load shed of each approach as the attacker's capability grows.}\label{fig:3}
+\includegraphics[width=\columnwidth,height=0.72\textheight,keepaspectratio]{figures/fig4_methods.png}
+\caption{Expected load shed of each approach as the attacker's capability grows.}\label{fig:4}
 \end{figure}
 
 The search itself has clear advantages and costs. It is driven by the course simulator's own score, so it accounts for the attacker's response, partial successes, and the pruning rule exactly, which no rule of thumb can. Its costs are computing time and the risk of tailoring the placement to features of the data; Section 6.3 shows that this second risk is real.
@@ -165,38 +168,41 @@ The search itself has clear advantages and costs. It is driven by the course sim
 
 Because the search scored every placement it visited, we can count how many alternatives perform nearly as well (Table~\ref{tab:3}). For $k$ = 1 the answer is exact: with one attacked line, the simulator's attacker simply chooses the line with the largest probability-weighted single-outage load shed, so we scored all 135,751 ways to place four units on 41 lines in MATLAB (\texttt{prove\_\allowbreak{}k1\_\allowbreak{}optimal.m}). The recommended placement is the unique best, and the next best placement is 0.13 pp worse (3.39\%).
 
-For $k$ $\ge$ 2, between 3 and 9 other placements score within 0.1 pp of the recommended one, and several tie it exactly. These alternatives differ by moving one or two units between lines of similar importance: for $k$ = 4, moving the unit on line 27 to line 33 gives exactly the same value, and for $k$ = 6 so does moving a unit from line 28 to line 17. The recommendation is therefore unique in its structure but not in every unit. Larger changes are costly: moving any single unit raises the expected load shed by a median of 0.7--1.2 pp for $k$ $\ge$ 2 and by up to 3.3 pp (Figure~\ref{fig:4}), and removing any single unit raises it by 0.13--3.3 pp, so every unit in each plan does useful work. The lines that appear in at least 80\% of the best placements found (for example, lines 2, 4, 11, 12, 13, 21, 26 and 28 for $k$ = 4) are the core described in Section 4.
+For $k$ $\ge$ 2, between 3 and 9 other placements score within 0.1 pp of the recommended one, and several tie it exactly. These alternatives differ by moving one or two units between lines of similar importance: for $k$ = 4, moving the unit on line 27 to line 33 gives exactly the same value, and for $k$ = 6 so does moving a unit from line 28 to line 17. The $k$ = 6 search also found a placement that differs by three units (one unit moved from line 3 to line 11, from line 28 to line 17, and from line 30 to line 11) and ties the recommended one exactly, because the attacker chooses the same six lines against both; we kept the placement that was verified with the course code. The recommendation is therefore unique in its structure but not in every unit. Larger changes are costly: moving any single unit raises the expected load shed by a median of 0.7--1.2 pp for $k$ $\ge$ 2 and by up to 3.3 pp (Figure~\ref{fig:5}), and removing any single unit raises it by 0.13--3.3 pp, so every unit in each plan does useful work. The lines that appear in at least 80\% of the best placements found (for example, lines 2, 4, 11, 12, 13, 21, 26 and 28 for $k$ = 4) are the core described in Section 4.
 
-\begin{table}[!htbp]
+\begin{table*}[t]
 \centering\small
 \caption{Sensitivity of the recommended placements. ``Alternatives within 0.1 pp'' counts other placements scored during the search; the one-move statistics cover every move of one unit from a defended line to any other line.}\label{tab:3}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrr}
 \toprule
 $k$ & \begin{tabular}[b]{@{}r@{}}Placements\\scored\end{tabular} & \begin{tabular}[b]{@{}r@{}}Alternatives\\within 0.1 pp\end{tabular} & \begin{tabular}[b]{@{}r@{}}Alternatives\\within 0.5 pp\end{tabular} & \begin{tabular}[b]{@{}r@{}}Median one-move\\increase\end{tabular} & \begin{tabular}[b]{@{}r@{}}Largest one-move\\increase\end{tabular} & \begin{tabular}[b]{@{}r@{}}Cost of removing\\one unit\end{tabular} \\
 \midrule
 1 & 135,751 (all) & 0 & 12,340 & 0.17 pp & 0.25 pp & 0.13--0.25 pp \\
-2 & 62,127 & 5 & 2,362 & 0.71 pp & 3.28 pp & 0.29--3.28 pp \\
-3 & 83,491 & 5 & 31 & 0.91 pp & 3.15 pp & 0.55--3.15 pp \\
-4 & 15,746 & 3 & 476 & 1.11 pp & 2.65 pp & 0.20--2.65 pp \\
-5 & 32,606 & 6 & 612 & 1.13 pp & 2.59 pp & 0.52--2.59 pp \\
-6 & 12,786 & 9 & 175 & 1.23 pp & 2.31 pp & 0.49--2.31 pp \\
+2 & 67,255 & 5 & 2,639 & 0.71 pp & 3.28 pp & 0.29--3.28 pp \\
+3 & 76,973 & 5 & 34 & 0.91 pp & 3.15 pp & 0.55--3.15 pp \\
+4 & 129,581 & 3 & 612 & 1.11 pp & 2.65 pp & 0.20--2.65 pp \\
+5 & 30,894 & 6 & 352 & 1.13 pp & 2.59 pp & 0.52--2.59 pp \\
+6 & 16,602 & 9 & 163 & 1.23 pp & 2.31 pp & 0.49--2.31 pp \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{adjustbox}
+\end{table*}
 
-\begin{figure}[!htbp]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{figures/fig4_sensitivity.png}
-\caption{Increase in expected load shed when one unit of the recommended placement is moved to another line. Each dot is one move; black bars mark the median.}\label{fig:4}
+\includegraphics[width=\columnwidth,height=0.72\textheight,keepaspectratio]{figures/fig5_sensitivity.png}
+\caption{Increase in expected load shed when one unit of the recommended placement is moved to another line. Each dot is one move; black bars mark the median.}\label{fig:5}
 \end{figure}
 
 \subsection{What if the attacker's capability is misjudged?}\label{sec:6.2}
 
 A defender rarely knows how many missiles the attacker will use. Table~\ref{tab:4} scores each recommended placement against every attacker capability. A placement designed for a weaker attacker degrades gracefully against a stronger one: the $k$ = 4 placement (16 units) holds a six-line attack to 15.06\%, compared with 35.74\% without defenses. Against a weaker attacker, a placement designed for a stronger one usually does better than the placement designed for that attacker, because it has more units; the $k$ = 5 and $k$ = 6 placements hold a single-line attack to 2.35\%. The exception is a single-line attack against the $k$ = 2 to 4 placements (3.51\% versus 3.26\%), because these placements move units off line 29. When the budget is fixed by the units actually available, the defender should therefore plan for the strongest attack that is credible.
 
-\begin{table}[!htbp]
+\begin{table*}[t]
 \centering\small
 \caption{Expected load shed (\%) of the placement designed for $k$ (rows) against an attacker who targets $j$ lines (columns). The diagonal is the recommended case.}\label{tab:4}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrrrrr}
 \toprule
 Placement for & $j$ = 1 & $j$ = 2 & $j$ = 3 & $j$ = 4 & $j$ = 5 & $j$ = 6 \\
@@ -210,7 +216,8 @@ $k$ = 5 (20 units) & 2.35 & 4.65 & 6.90 & 8.84 & \textbf{10.75} & 12.69 \\
 $k$ = 6 (24 units) & 2.35 & 4.61 & 6.27 & 7.81 & 9.39 & \textbf{10.95} \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{adjustbox}
+\end{table*}
 
 \subsection{Do the results depend on contingencies the solver could not evaluate?}\label{sec:6.3}
 
@@ -224,9 +231,10 @@ The course data record zero load shed for the 4.3\% of contingencies in which th
 
 We then re-scored each placement with a copy of \texttt{simulate\_\allowbreak{}attack} that takes the corrected data as an input (\texttt{simulate\_\allowbreak{}attack\_\allowbreak{}with\_\allowbreak{}data.m}, \texttt{rescore\_\allowbreak{}with\_\allowbreak{}resolved.m}). Table~\ref{tab:5} shows the result.
 
-\begin{table}[!htbp]
+\begin{table}[t]
 \centering\small
 \caption{Expected load shed (\%) of the recommended placements with corrected load shed for non-converged cases. ``Solved'' adds the cases that converge with other settings and those that solve with relaxed reactive limits; cases that never solve stay at zero.}\label{tab:5}
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lrrrl}
 \toprule
 $k$ & Course data & \begin{tabular}[b]{@{}r@{}}With newly\\converged cases\end{tabular} & \begin{tabular}[b]{@{}r@{}}With all\\solved cases\end{tabular} & Attacker's new targets \\
@@ -239,20 +247,20 @@ $k$ & Course data & \begin{tabular}[b]{@{}r@{}}With newly\\converged cases\end{t
 6 & 10.95 & 10.95 & 16.24* & 4, 5, 15, 19, 29, 39 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
+{\footnotesize *For $k$ = 6, six-line contingencies were corrected only where they could affect the six-line placements of Section 6.4, so this value is a lower bound. Because the course code takes hours per six-line evaluation, it was computed in MATLAB with \texttt{fast\_\allowbreak{}attack.m} (Section 3, Stage 2), which matched the course code on all 71 values we compared, including the official $k$ = 6 run of Table~\ref{tab:1}.\par}
 \end{table}
-
-*For $k$ = 6, six-line contingencies were corrected only where they could affect the six-line placements of Section 6.4, so this value is a lower bound. Because the course code takes hours per six-line evaluation, it was computed in MATLAB with \texttt{fast\_\allowbreak{}attack.m}, a vectorized version of \texttt{simulate\_\allowbreak{}attack} that follows the same rules; it matched the course code exactly on all 71 values we compared, including the official $k$ = 6 run of Table~\ref{tab:1}.
 
 The newly converged cases change nothing. The physically infeasible islands do: once they are counted, the attacker's best option for every $k$ $\ge$ 2 includes lines 5 and 15, which our placements leave undefended, and the expected load shed rises by 1.8 to at least 5.3 pp. Our placements are optimal for the simulator as provided, but part of their advantage comes from a gap in its data. Section 6.4 shows that a small change closes most of this gap. The practical lesson is that a defender should treat any pair of lines whose loss cuts off a region with little generation as a high-value target, even when a simulation reports it as harmless (Section 7).
 
 \subsection{Placements that also cover the data gap}\label{sec:6.4}
 
-Because the corrected data are a better estimate of the damage, we repeated the search of Section 3 on them, scoring every placement with the corrected load shed (cases that never solve still count as zero). For $k$ = 6, searching and re-solving alternated: after each search, we re-solved the six-line cases that could beat the new placement's score, and searched again if its score changed. Two rounds were needed. Table~\ref{tab:6} compares the resulting \emph{data-robust} placements with those of Table~\ref{tab:1}.
+Because the corrected data are a better estimate of the damage, we repeated the search of Section 3 on them, scoring every placement with the corrected load shed (cases that never solve still count as zero). For $k$ = 6, searching and re-solving alternated: after each search, we re-solved the six-line cases that could beat the new placement's score, and searched again if its score changed. Two rounds were needed; afterwards, no case that is still unsolved could change the score of any data-robust placement (\texttt{list\_\allowbreak{}failed\_\allowbreak{}cases.m}). For $k$ = 3 and 5 the search also found placements that tie the data-robust ones exactly; as for Table~\ref{tab:1}, we kept the placements verified with the course code. Table~\ref{tab:6} compares the resulting \emph{data-robust} placements with those of Table~\ref{tab:1}.
 
-\begin{table}[!htbp]
+\begin{table*}[t]
 \centering\small
 \caption{Expected load shed (\%) of the course-optimal placements (Table~\ref{tab:1}) and the data-robust placements, with the course data and with the corrected data (``solved'' in Table~\ref{tab:5}). Values for $k$ $\le$ 5 were computed in MATLAB with \texttt{simulate\_\allowbreak{}attack} (course data) and \texttt{simulate\_\allowbreak{}attack\_\allowbreak{}with\_\allowbreak{}data} (corrected data); the $k$ = 6 values of the corrected-data columns and of the data-robust placement were computed in MATLAB with \texttt{fast\_\allowbreak{}attack.m} (see Table~\ref{tab:5}).}\label{tab:6}
-\begin{tabularx}{\linewidth}{lrrrrrY}
+\begin{tabularx}{\textwidth}{lrrrrrY}
 \toprule
 $k$ & \begin{tabular}[b]{@{}r@{}}Table~\ref{tab:1}:\\course data\end{tabular} & \begin{tabular}[b]{@{}r@{}}Table~\ref{tab:1}:\\corrected data\end{tabular} & \begin{tabular}[b]{@{}r@{}}Data-robust:\\course data\end{tabular} & \begin{tabular}[b]{@{}r@{}}Data-robust:\\corrected data\end{tabular} & Units moved & Data-robust placement (line $\times$ units) \\
 \midrule
@@ -264,9 +272,14 @@ $k$ & \begin{tabular}[b]{@{}r@{}}Table~\ref{tab:1}:\\course data\end{tabular} & 
 6 & 10.95 & 16.24* & 11.86 & 11.86 & 4 & 2$\times$3, 3$\times$1, 4$\times$2, 5$\times$2, 11$\times$3, 12$\times$3, 13$\times$2, 17$\times$1, 21$\times$1, 26$\times$1, 28$\times$2, 29$\times$1, 30$\times$1, 33$\times$1 \\
 \bottomrule
 \end{tabularx}
-\end{table}
+{\footnotesize *Lower bound (see Table~\ref{tab:5}).\par}
+\end{table*}
 
-*Lower bound (see Table~\ref{tab:5}).
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{figures/fig6_robust_placements.png}
+\caption{Data-robust placements for each attacker capability. Blue lines are defended; the number on each defended line is its number of units, and darker blue means more units. Orange squares are generators and gray circles are loads (area grows with capacity or demand). The percentage is the expected load shed with the corrected data, which equals the value with the course data.}\label{fig:6}
+\end{figure*}
 
 Three results stand out:
 
@@ -286,8 +299,8 @@ The patterns in Sections 4--6 suggest rules that a planner could apply to other 
   \item \textbf{Protect sole connections to large loads first.} Radial lines such as line 13 (Kharkiv area) and line 4 (southern Crimea) cannot be bypassed after an attack; they are defended at every budget, and they alone make up the optimal $k$ = 1 placement.
   \item \textbf{For load centers with two feeders, defend one feeder heavily rather than both lightly.} The largest loads (bus 15, 422 MW, and the Kyiv-area bus 20, 415 MW) each have two feeders. The recommended placements put up to three units on one feeder (lines 12 and 11) and fewer on the other, forcing the attacker to spend missiles on a hard target.
   \item \textbf{Look at pairs and triples, not single lines.} The most damaging attacks combine two lines that together isolate a load or a generator, such as lines 2 and 11 (23.8\%). Ranking lines by their single-outage damage (the single-outage rule) fails as soon as the attacker can target two lines (Table~\ref{tab:2}).
-  \item \textbf{Spread units as the threat grows, but keep three or fewer units per line.} Each additional unit on a line removes a smaller share of its risk (from 80\% to 54\%, 36\% and 24\% success probability). The optimal placements never use a fourth unit on one line and instead extend coverage from 3 to 13 lines.
-  \item \textbf{Prioritize the south and east, then the large load centers.} The core lines serve the Donbas generator and its loads, the Kharkiv and Dnipro areas, Odesa and Crimea, and the Kyiv feeder. This agrees with the IEA's finding that the eastern regions are the most exposed \cite{r3}.
+  \item \textbf{Spread units as the threat grows, but keep three or fewer units per line.} Each additional unit on a line removes a smaller share of its risk (from 80\% to 54\%, 36\% and 24\% success probability). The recommended placements never use a fourth unit on one line and instead extend coverage from 3 to 13 lines.
+  \item \textbf{Prioritize the south and east, then the large load centers.} The core lines serve the Donbas generator and its loads, the Kharkiv and Dnipro areas, Odesa and Crimea, and the Kyiv feeder. This agrees with the IEA's finding that the eastern regions are the most exposed \cite{iea2026}.
   \item \textbf{Watch for islands that cannot be operated.} Outages that cut off a region with little generation and long lines can make that island impossible to operate because of excess reactive power. Such outages deserve defense even if a load-shed model reports them as harmless (Section 6.3). Because the island forms only if every line into it fails, one well-placed unit is often enough: here, one or two units on line 5 remove the threat (Section 6.4).
 \end{enumerate}
 
@@ -295,43 +308,33 @@ Being next to a large generator is not enough by itself. Lines 2, 11, 12 and 13 
 
 \section{Limitations}\label{sec:8}
 
-\textbf{Model limitations.} The simulation represents a single demand snapshot and ignores repair times, sequential waves of attacks, generator ramp limits, and the coupling between pre- and post-attack operation \cite{r9}. It models only transmission lines as targets, while real attacks focus on substations, transformers, and generating plants \cite{r3,r4}; destroying one substation can disconnect several lines at once, which a line-by-line model treats as independent attacks. Defense units are identical, independent, and line-specific; real air defense covers areas, can be saturated by large drone salvos, and is limited by interceptor supply. The attacker in the model has perfect knowledge of the defenses and a fixed number of missiles, whereas a real attacker learns imperfectly and adapts over many nights. Finally, expected load shed counts every megawatt equally, so it cannot distinguish a hospital from an idle factory, or a short outage from a week-long one in winter.
+\textbf{Model limitations.} The simulation represents a single demand snapshot and ignores repair times, sequential waves of attacks, generator ramp limits, and the coupling between pre- and post-attack operation \cite{molzahn2026}. It models only transmission lines as targets, while real attacks focus on substations, transformers, and generating plants \cite{iea2026,hunder2026}; destroying one substation can disconnect several lines at once, which a line-by-line model treats as independent attacks. Defense units are identical, independent, and line-specific; real air defense covers areas, can be saturated by large drone salvos, and is limited by interceptor supply. The attacker in the model has perfect knowledge of the defenses and a fixed number of missiles, whereas a real attacker learns imperfectly and adapts over many nights. Finally, expected load shed counts every megawatt equally, so it cannot distinguish a hospital from an idle factory, or a short outage from a week-long one in winter.
 
-\textbf{Simulator limitations.} The course data assign zero load shed to the 229,489 contingencies (about 4.3\%) for which the AC optimal power flow did not converge, and the attacker's pruning rule can skip target sets that would have been more damaging \cite{r9}. Both make the reported expected load shed an optimistic estimate of the true worst case. Section 6.3 shows that the placements of Table~\ref{tab:1} do partly exploit the first gap: counting the cases we could solve raises their expected load shed by up to 5.3 points. Our correction is itself approximate. It relaxes generator reactive limits as if reactive compensation were available, it leaves 7,987 cases unsolved at zero load shed, and six-line cases were corrected only where they could affect the six-line placements we studied, not across the whole data set.
+\textbf{Simulator limitations.} The course data assign zero load shed to the 229,489 contingencies (about 4.3\%) for which the AC optimal power flow did not converge, and the attacker's pruning rule can skip target sets that would have been more damaging \cite{molzahn2026}. Both make the reported expected load shed an optimistic estimate of the true worst case. Section 6.3 shows that the placements of Table~\ref{tab:1} do partly exploit the first gap: counting the cases we could solve raises their expected load shed by up to 5.3 points. Our correction is itself approximate. It relaxes generator reactive limits as if reactive compensation were available, it leaves 7,987 cases unsolved at zero load shed, and six-line cases were corrected only where they could affect the six-line placements we studied, not across the whole data set.
 
-\textbf{Method limitations.} Local search with restarts finds very good placements but cannot prove that they are optimal; only for $k$ = 1 did an exhaustive check prove that our 3.26\% result cannot be improved (Section 6.1). The search was limited by computing time for $k$ = 5 and 6, so better placements may exist there. The sensitivity results describe the placements our search visited, not every possible placement.
+\textbf{Method limitations.} Local search with restarts finds very good placements but cannot prove that they are optimal; only for $k$ = 1 did an exhaustive check prove that our 3.26\% result cannot be improved (Section 6.1). Most starting plans reached the same best value, but two did not come easily: on the course data for $k$ = 4, the heuristic starts stopped at 10.15\% and only the restarts reached 9.98\%, and on the corrected data for $k$ = 6, the heuristic starts and restarts stopped at 11.94\% or above, while the start from the earlier search gave 11.86\%. The search was limited by computing time for $k$ = 5 and 6, so better placements may exist there. The sensitivity results describe the placements our search visited, not every possible placement.
 
 \section{Conclusion}\label{sec:9}
 
-This report recommended where Ukraine's defense ministry should place 4$k$ missile-defense units on the transmission lines of a synthetic 32-bus model of its grid, for attackers who can target one to six lines. A fast, exact copy of the course simulator made it possible to search hundreds of thousands of placements, and every recommendation was confirmed with the course's MATLAB code. The recommended placements reduce the expected load shed by 36\% to 69\% relative to no defense and match or beat every simpler rule we tried. They concentrate on a stable core of lines in the south and east and on the Kyiv feeder, then spread to secondary lines as the threat grows. The one-line placement is provably optimal, the others have only a few close alternatives, and all of them degrade gracefully when the attacker is stronger than planned.
+This report recommended where Ukraine's defense ministry should place 4$k$ missile-defense units on the transmission lines of a synthetic 32-bus model of its grid, for attackers who can target one to six lines. A fast, exact MATLAB version of the course simulator made it possible to search hundreds of thousands of placements, and every recommendation was confirmed with the course's MATLAB code. The recommended placements reduce the expected load shed by 36\% to 69\% relative to no defense and match or beat every simpler rule we tried. They concentrate on a stable core of lines in the south and east and on the Kyiv feeder, then spread to secondary lines as the threat grows. The one-line placement is provably optimal, the others have only a few close alternatives, and all of them degrade gracefully when the attacker is stronger than planned.
 
-Our own check of the simulator's data is the most important caution. Outages that cut off a region with too little generation, such as the loss of lines 5 and 15 in the west, create islands that cannot be operated, yet the data record them as harmless. Placements tuned to the simulator leave those lines undefended, and their true expected load shed is up to 5.3 points higher than reported. Searching again on corrected data fixes this at little cost: moving two to five units, mainly onto line 5, costs less than one point in the course simulator's measure and lowers the corrected expected load shed by 1.6 to 4.4 points. We recommend these data-robust placements (Table~\ref{tab:6}) for an actual deployment. More broadly, the analysis supports three conclusions for wartime energy security: protect the few connections whose loss cannot be bypassed, assume the attacker will combine targets, and judge a defense plan by its worst plausible outcome, not only by the numbers a model reports. Defending the grid also cannot replace making it harder to break, through redundant connections, reactive compensation, and distributed generation that can keep islands running \cite{r3}.
+Our own check of the simulator's data is the most important caution. Outages that cut off a region with too little generation, such as the loss of lines 5 and 15 in the west, create islands that cannot be operated, yet the data record them as harmless. Placements tuned to the simulator leave those lines undefended, and their true expected load shed is up to 5.3 points higher than reported. Searching again on corrected data fixes this at little cost: moving two to five units, mainly onto line 5, costs less than one point in the course simulator's measure and lowers the corrected expected load shed by 1.6 to 4.4 points. We recommend these data-robust placements (Table~\ref{tab:6}) for an actual deployment. More broadly, the analysis supports three conclusions for wartime energy security: protect the few connections whose loss cannot be bypassed, assume the attacker will combine targets, and judge a defense plan by its worst plausible outcome, not only by the numbers a model reports. Defending the grid also cannot replace making it harder to break, through redundant connections, reactive compensation, and distributed generation that can keep islands running \cite{iea2026}.
 
-\begin{thebibliography}{99}
-\bibitem{r1} N. Rennolds, ``Russian strikes on Ukraine leave 850,000 without power as Zelenskyy reports drone attack on Komyshuvakha,'' \emph{Euronews}, Nov. 8, 2026. [Online]. Available: \url{https://www.euronews.com/2026/11/08/russian-strikes-on-ukraine-leave-850000-without-power-as-zelenskyy-reports-drone-attack-on}
+\appendix
+\section{Reproducing the Results}\label{sec:appendix}
 
-\bibitem{r2} A. Terajima, ``Russian attacks cause `serious damage' to Odesa power grid as outages disrupt city,'' \emph{The Kyiv Independent}, Nov. 22, 2026. [Online]. Available: \url{https://kyivindependent.com/russian-attacks-cause-serious-damage-to-odesa-power-grid-as-outages-disrupt-city/}
+All code is in the project folder and runs in MATLAB R2025a (the Mapping Toolbox is needed only for the course map in Figure~\ref{fig:3}); \texttt{README.md} lists every file. The course files, including \texttt{setParameters.m} and \texttt{simulate\_\allowbreak{}attack.m}, are unchanged. From the project folder:
 
-\bibitem{r3} International Energy Agency, ``Ukraine's Energy Security 2026: Pre-winter assessment 2026--2027,'' IEA, Paris, 2026. [Online]. Available: \url{https://www.iea.org/reports/ukraine-s-energy-security-2026}
+\begin{itemize}
+  \item \texttt{results = study\_\allowbreak{}defense\_\allowbreak{}placements(1:6, 'fast');} scores the Stage 1 heuristics (Table~\ref{tab:2}), saved as \texttt{analysis/\allowbreak{}results/\allowbreak{}status\_\allowbreak{}update\_\allowbreak{}fast.mat}.
+  \item \texttt{run\_\allowbreak{}matlab\_\allowbreak{}search('course', 1:6)} and \texttt{run\_\allowbreak{}matlab\_\allowbreak{}search('corrected', 1:6)} run the searches of Stage 3 on the course data (Table~\ref{tab:1}) and the corrected data (Table~\ref{tab:6}). The six-line searches take about three hours each.
+  \item \texttt{prove\_\allowbreak{}k1\_\allowbreak{}optimal} scores every placement for $k$ = 1.
+  \item \texttt{results = verify\_\allowbreak{}final\_\allowbreak{}placements;} scores the recommended placements (\texttt{analysis/\allowbreak{}results/\allowbreak{}final\_\allowbreak{}plans.csv}) with \texttt{simulate\_\allowbreak{}attack} and exports Figure~\ref{fig:3}; \texttt{verify\_\allowbreak{}final\_\allowbreak{}placements(1:6, 'robust\_\allowbreak{}plans.csv')} does the same for the data-robust placements.
+  \item \texttt{resolve\_\allowbreak{}failed\_\allowbreak{}cases(c, n, [], false, listName)} re-solves the non-converged cases listed in \texttt{analysis/\allowbreak{}results/\allowbreak{}failed\_\allowbreak{}cases*.csv} (several hours); \texttt{list\_\allowbreak{}failed\_\allowbreak{}cases} finds the cases that could change a placement's score, and \texttt{corrected\_\allowbreak{}contingency\_\allowbreak{}data} builds the corrected data from the results in \texttt{analysis/\allowbreak{}results/\allowbreak{}resolved/\allowbreak{}}. \texttt{rescore\_\allowbreak{}with\_\allowbreak{}resolved} re-scores the placements with \texttt{simulate\_\allowbreak{}attack\_\allowbreak{}with\_\allowbreak{}data}, a copy of \texttt{simulate\_\allowbreak{}attack} that takes the data as an input.
+  \item \texttt{A = analyze\_\allowbreak{}placements;} computes every table of the report, and \texttt{make\_\allowbreak{}figures} draws Figures~\ref{fig:1}, \ref{fig:2} and \ref{fig:4}--\ref{fig:6}.
+  \item \texttt{T = verify\_\allowbreak{}with\_\allowbreak{}fast\_\allowbreak{}attack;} checks \texttt{fast\_\allowbreak{}attack.m} against the course code.
+\end{itemize}
 
-\bibitem{r4} M. Hunder and P. K. Dutta, ``Russian drones swarm smaller Ukrainian power stations, data shows,'' \emph{Reuters}, May 8, 2026. [Online]. Available: \url{https://www.thestar.com.my/news/world/2026/05/08/russian-drones-swarm-smaller-ukrainian-power-stations-data-shows}
-
-\bibitem{r5} J. Salmeron, K. Wood, and R. Baldick, ``Analysis of electric grid security under terrorist threat,'' \emph{IEEE Trans. Power Syst.}, vol. 19, no. 2, pp. 905--912, May 2004, doi: 10.1109/TPWRS.2004.825888.
-
-\bibitem{r6} G. Brown, M. Carlyle, J. Salmerón, and K. Wood, ``Defending critical infrastructure,'' \emph{Interfaces}, vol. 36, no. 6, pp. 530--544, Nov.--Dec. 2006, doi: 10.1287/inte.1060.0252.
-
-\bibitem{r7} W. Yuan, L. Zhao, and B. Zeng, ``Optimal power grid protection through a defender--attacker--defender model,'' \emph{Reliab. Eng. Syst. Saf.}, vol. 121, pp. 83--89, Jan. 2014, doi: 10.1016/j.ress.2013.08.003.
-
-\bibitem{r8} R. Harris, A. Banerjee, and D. K. Molzahn, ``Synthetic test case for Ukraine's power grid,'' in \emph{Proc. 55th North American Power Symposium (NAPS)}, 2023. [Online]. Available: \url{https://molzahn.github.io/pubs/harris_banerjee_molzahn-ukraine.pdf}
-
-\bibitem{r9} D. K. Molzahn, ``ECE 4320 Fall 2026 course project: Defend Ukraine,'' Georgia Institute of Technology, School of Electrical and Computer Engineering, 2026.
-
-\bibitem{r10} R. D. Zimmerman, C. E. Murillo-Sánchez, and R. J. Thomas, ``MATPOWER: Steady-state operations, planning, and analysis tools for power systems research and education,'' \emph{IEEE Trans. Power Syst.}, vol. 26, no. 1, pp. 12--19, Feb. 2011, doi: 10.1109/TPWRS.2010.2051168.
-
-\end{thebibliography}
-
-\section*{Appendix: Reproducing the Results}
-
-All code is in the project folder. In MATLAB R2025a with the Mapping Toolbox, \texttt{results = verify\_\allowbreak{}final\_\allowbreak{}placements;} scores the recommended placements stored in \texttt{analysis/\allowbreak{}results/\allowbreak{}final\_\allowbreak{}plans.csv} with the course simulator and exports Figure~\ref{fig:5}. \texttt{results = study\_\allowbreak{}defense\_\allowbreak{}placements;} reproduces the Stage 1 heuristic comparison. The Python search (NumPy, SciPy, and Matplotlib) runs with \texttt{python3 analysis/\allowbreak{}search\_\allowbreak{}placements.py 1,2,3,4 100}, then \texttt{K=5 python3 analysis/\allowbreak{}search\_\allowbreak{}inc.py 10 \ldots{}} and \texttt{K=6 python3 analysis/\allowbreak{}search\_\allowbreak{}inc.py 6 \ldots{}}; \texttt{python3 analysis/\allowbreak{}make\_\allowbreak{}figures.py} redraws Figures~\ref{fig:1}--\ref{fig:4}. The first Python run builds a 2.4 GB lookup cache in \texttt{analysis/\allowbreak{}cache/\allowbreak{}}. \texttt{prove\_\allowbreak{}k1\_\allowbreak{}optimal} checks every placement for $k$ = 1. For the data check, \texttt{python3 analysis/\allowbreak{}failed\_\allowbreak{}cases.py} lists the non-converged cases to re-solve, \texttt{resolve\_\allowbreak{}failed\_\allowbreak{}cases(c, 4)} for $c$ = 1 to 4 re-solves them in four MATLAB sessions, and \texttt{rescore\_\allowbreak{}with\_\allowbreak{}resolved} re-scores the placements with \texttt{simulate\_\allowbreak{}attack\_\allowbreak{}with\_\allowbreak{}data}, a copy of \texttt{simulate\_\allowbreak{}attack} that takes the data as an input. \texttt{python3 analysis/\allowbreak{}corrected\_\allowbreak{}data.py rest} and \texttt{six} list the further cases re-solved with \texttt{resolve\_\allowbreak{}failed\_\allowbreak{}cases(c, n, [], false, listName)}, and \texttt{build} writes the corrected data to \texttt{analysis/\allowbreak{}cache\_\allowbreak{}corrected/\allowbreak{}}. With \texttt{FASTSIM\_\allowbreak{}CACHE} set to that folder, the search scripts produce the data-robust placements (\texttt{analysis/\allowbreak{}results/\allowbreak{}searches\_\allowbreak{}corrected/\allowbreak{}}, \texttt{analysis/\allowbreak{}results/\allowbreak{}robust\_\allowbreak{}plans.csv}), which \texttt{verify\_\allowbreak{}final\_\allowbreak{}placements(1:6, 'robust\_\allowbreak{}plans.csv')} and \texttt{rescore\_\allowbreak{}with\_\allowbreak{}resolved(1:6, \{'solved'\}, 'robust\_\allowbreak{}plans.csv')} score in MATLAB. \texttt{T = verify\_\allowbreak{}with\_\allowbreak{}fast\_\allowbreak{}attack;} checks \texttt{fast\_\allowbreak{}attack.m} against the course code and computes the $k$ = 6 values of Tables~\ref{tab:5} and \ref{tab:6} in a few minutes.
+\bibliography{references}
 
 \end{document}

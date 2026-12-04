@@ -47,3 +47,4 @@ corrected data, num_attack = 6
   k=6 k=5 best + 4            12.4784% ->  11.9447%  (5214 s)
   k=6 Table 1 placement       16.2403% ->  11.9447%  (5644 s)
   k=6 earlier Python search   11.8550% ->  11.8550%  (5945 s)
+  k=6 best 11.8550% (21267 placements scored, 12275 s)

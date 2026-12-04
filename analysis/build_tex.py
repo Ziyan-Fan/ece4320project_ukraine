@@ -1,12 +1,19 @@
-"""Convert option1_final_report.md to a LaTeX file that compiles with pdflatex.
+"""Convert option1_final_report.md to an ACL-format LaTeX paper (pdflatex + bibtex).
 
     python3 analysis/build_tex.py
 
-Writes ECE4320_Final_Report_Fan_Faulkner.tex in the project folder (figures
-are read from figures/). Headings "N. Title" become numbered sections,
-"Table N." paragraphs before a table become its caption, images become
-figures, "Figure N" / "Table N" in the text become \\ref, [n] citations
-become \\cite, and the References section becomes a thebibliography list.
+Writes ECE4320_Final_Report_Fan_Faulkner.tex in the project folder. It needs
+acl.sty and acl_natbib.bst (the official ACL style files,
+https://github.com/acl-org/acl-style-files), references.bib and figures/
+next to it.
+
+The first Executive Summary paragraph becomes the abstract. Headings
+"N. Title" become numbered sections, "Table N." paragraphs before a table
+become its caption, notes starting with "*" right after a table go inside
+it, images become figures (the maps span both columns), "Figure N" /
+"Table N" in the text become \\ref, and [n] citations become \\cite with the
+BibTeX keys in CITE_KEYS. The appendix comes before the references, which
+end the paper.
 """
 import os
 import re
@@ -18,27 +25,33 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 SRC = os.path.join(PROJ, "option1_final_report.md")
 OUT = os.path.join(PROJ, "ECE4320_Final_Report_Fan_Faulkner.tex")
+BIB = os.path.join(PROJ, "references.bib")
+
+# numbered references of the Markdown report -> BibTeX keys in references.bib
+CITE_KEYS = {"1": "rennolds2026", "2": "terajima2026", "3": "iea2026", "4": "hunder2026",
+             "5": "salmeron2004", "6": "brown2006", "7": "yuan2014", "8": "harris2023",
+             "9": "molzahn2026", "10": "zimmerman2011"}
+WIDE_FIGURES = {"1", "2", "3", "6"}      # the maps span both columns
 
 PREAMBLE = r"""\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
+% "final" is the camera-ready ACL format without line numbers
+% ("review" adds line numbers and hides the authors)
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-\usepackage{lmodern}
 \usepackage{microtype}
+\usepackage{inconsolata}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
-\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{adjustbox}
 \usepackage{enumitem}
-\usepackage[hyphens]{url}
-\usepackage[hidelinks]{hyperref}
-\setlist{itemsep=2pt,topsep=4pt}
-\setlength{\parskip}{4pt}
-\setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=1pt,topsep=3pt}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\setlength\titlebox{6.5cm}
 """
 
 SUPER = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
@@ -77,7 +90,7 @@ def refs(text):
         return f"{kind}{plural}~{rest}"
     text = re.sub(r"\b(Figure|Table)(s?) (\d+(?:(?:, | and |--)\d+)*)", fig, text)
     text = re.sub(r"\[(\d+)\]((?:, \[\d+\])*)",
-                  lambda m: r"\cite{" + ",".join("r" + n for n in re.findall(r"\d+", m.group(0))) + "}",
+                  lambda m: r"\cite{" + ",".join(CITE_KEYS[n] for n in re.findall(r"\d+", m.group(0))) + "}",
                   text)
     return text
 
@@ -87,9 +100,12 @@ class Tex:
         self.lines = []
         self.title = None
         self.byline = None
-        self.bib = []
+        self.bib = []                    # reference numbers listed in the Markdown
         self.in_refs = False
         self.pending_caption = None
+        self.abstract = None
+        self.want_abstract = False
+        self.last_table = None           # index in self.lines of a table just written
 
     # ---------- inline ----------
     def inline(self, nodes, cite=True):
@@ -144,6 +160,8 @@ class Tex:
     # ---------- blocks ----------
     def block(self, n):
         t = n["type"]
+        if t not in ("paragraph", "blank_line"):
+            self.last_table = None if t != "table" else self.last_table
         if t == "heading":
             self.heading(n)
         elif t == "paragraph":
@@ -163,12 +181,18 @@ class Tex:
         level = n["attrs"]["level"]
         text = self.plain(n["children"])
         if self.in_refs:
-            self.end_refs()
+            self.in_refs = False         # references come from references.bib at the end
         if level == 1:
             self.title = self.inline(n["children"])
             return
         if text == "References":
             self.in_refs = True
+            return
+        if text == "Executive Summary":
+            self.want_abstract = True    # its first paragraph is the abstract
+        if text.startswith("Appendix"):
+            title = escape(text.split(":", 1)[-1].strip())
+            self.lines.append(f"\\appendix\n\\section{{{title}}}\\label{{sec:appendix}}\n")
             return
         m = re.match(r"(\d+(?:\.\d+)*)\.? (.*)", text)
         cmd = {2: "section", 3: "subsection", 4: "subsubsection"}[level]
@@ -184,15 +208,25 @@ class Tex:
             self.byline = self.inline(ch)
             return
         if len(ch) == 1 and ch[0]["type"] == "image":
+            self.last_table = None
             self.figure(ch[0])
             return
         if self.in_refs:
-            text = self.plain(ch)
-            m = re.match(r"\[(\d+)\]\s*", text)
+            m = re.match(r"\[(\d+)\]\s*", self.plain(ch))
             if m:
-                text = re.sub(r"^\[\d+\]\s*", "", self.inline(ch, cite=False))
-                self.bib.append((m.group(1), text))
+                self.bib.append(m.group(1))
                 return
+        if self.want_abstract:
+            self.abstract = self.inline(ch)
+            self.want_abstract = False
+            return
+        if self.last_table is not None and self.plain(ch).startswith("*"):
+            note = "{\\footnotesize " + self.inline(ch) + "\\par}\n"
+            t = self.lines[self.last_table]
+            end = t.rindex("\\end{table")
+            self.lines[self.last_table] = t[:end] + note + t[end:]
+            return
+        self.last_table = None
         if ch and ch[0]["type"] == "strong" and re.match(r"Table \d+\.", self.plain(ch[0]["children"])):
             num = re.match(r"Table (\d+)\.", self.plain(ch[0]["children"])).group(1)
             self.pending_caption = (num, self.inline(ch[1:]).strip())
@@ -200,16 +234,17 @@ class Tex:
         self.lines.append(self.inline(ch) + "\n")
 
     def figure(self, img):
-        alt = self.plain(img["children"])
-        m = re.match(r"Figure (\d+)\.\s*(.*)", alt, re.S)
-        num, cap = (m.group(1), m.group(2)) if m else ("x", alt)
-        cap = refs(escape(cap))
-        cap = cap.replace("(displayOutcome)", r"(\texttt{displayOutcome})")
+        # the caption keeps inline code and math (plain() would drop code spans)
+        m = re.match(r"Figure (\d+)\.", self.plain(img["children"]))
+        num = m.group(1) if m else "x"
+        cap = re.sub(r"^Figure~\\ref\{fig:\d+\}\.\s*", "", self.inline(img["children"]))
         url = img["attrs"]["url"]
+        env, where, width = (("figure*", "[t]", r"\textwidth") if num in WIDE_FIGURES
+                             else ("figure", "[tb]", r"\columnwidth"))
         self.lines.append(
-            "\\begin{figure}[!htbp]\n\\centering\n"
-            f"\\includegraphics[width=\\linewidth,height=0.62\\textheight,keepaspectratio]{{{url}}}\n"
-            f"\\caption{{{cap}}}\\label{{fig:{num}}}\n\\end{{figure}}\n")
+            f"\\begin{{{env}}}{where}\n\\centering\n"
+            f"\\includegraphics[width={width},height=0.72\\textheight,keepaspectratio]{{{url}}}\n"
+            f"\\caption{{{cap}}}\\label{{fig:{num}}}\n\\end{{{env}}}\n")
 
     def list(self, n):
         env = "enumerate" if n["attrs"].get("ordered") else "itemize"
@@ -255,36 +290,41 @@ class Tex:
                           + r"\\" + " ".join(words[cut:]) + "\\end{tabular}")
         num, cap = self.pending_caption or ("x", "")
         self.pending_caption = None
-        env, open_args = ("tabularx", "{\\linewidth}") if wide else ("tabular", "")
-        out = ["\\begin{table}[!htbp]\n\\centering\\small",
-               f"\\caption{{{cap}}}\\label{{tab:{num}}}",
-               f"\\begin{{{env}}}{open_args}{{{''.join(spec)}}}", "\\toprule",
-               " & ".join(hdr) + r" \\", "\\midrule"]
+        # wide tables span both columns; the others shrink to the column if needed
+        span = wide or ncol >= 7
+        float_env = "table*" if span else "table"
+        env, open_args = ("tabularx", r"{\textwidth}") if wide else ("tabular", "")
+        out = [f"\\begin{{{float_env}}}[t]\n\\centering\\small",
+               f"\\caption{{{cap}}}\\label{{tab:{num}}}"]
+        if not wide:
+            out.append("\\begin{adjustbox}{max width=%s}" % (r"\textwidth" if span else r"\columnwidth"))
+        out += [f"\\begin{{{env}}}{open_args}{{{''.join(spec)}}}", "\\toprule",
+                " & ".join(hdr) + r" \\", "\\midrule"]
         for r in rows:
             out.append(" & ".join(self.inline(c["children"]) for c in r) + r" \\")
-        out += ["\\bottomrule", f"\\end{{{env}}}", "\\end{table}\n"]
+        out += ["\\bottomrule", f"\\end{{{env}}}"]
+        if not wide:
+            out.append("\\end{adjustbox}")
+        out.append(f"\\end{{{float_env}}}\n")
+        self.last_table = len(self.lines)
         self.lines.append("\n".join(out))
-
-    def end_refs(self):
-        self.lines.append("\\begin{thebibliography}{99}")
-        for num, text in self.bib:
-            self.lines.append(f"\\bibitem{{r{num}}} {text}\n")
-        self.lines.append("\\end{thebibliography}\n")
-        self.in_refs = False
 
     def document(self, tokens):
         for n in tokens:
             self.block(n)
-        if self.in_refs:
-            self.end_refs()
-        parts = [p for p in re.split(r"\\\\\n", self.byline or "") if p.strip()]
-        author = parts[0] if parts else ""
-        date = parts[-1] if len(parts) > 1 else ""
-        course = parts[1] if len(parts) > 2 else ""
-        head = (PREAMBLE + f"\\title{{{self.title}}}\n"
-                f"\\author{{{author}\\\\[2pt] \\normalsize {course}}}\n\\date{{{date}}}\n\n"
-                "\\begin{document}\n\\maketitle\n\n")
-        return head + "\n".join(self.lines) + "\n\\end{document}\n"
+        parts = [p.strip() for p in re.split(r"\\\\\n", self.byline or "") if p.strip()]
+        names = re.sub(r"^\\textbf\{(.*)\}$", r"\1", parts[0]) if parts else ""
+        names = names.replace(" and ", r" \and ")
+        # "ECE 4320 · Fall 2026 · Course Project, ..." -> "ECE 4320, Fall 2026" / "Course Project, ..."
+        lines = []
+        for p in parts[1:]:
+            seg = p.split(r" $\cdot$ ")
+            lines += [", ".join(seg[:2])] + seg[2:]
+        info = "".join(r" \\ \normalfont " + line for line in lines)
+        head = (PREAMBLE + f"\n\\title{{{self.title}}}\n\\author{{{names}{info}}}\n\n"
+                "\\begin{document}\n\\maketitle\n\n"
+                f"\\begin{{abstract}}\n{self.abstract or ''}\n\\end{{abstract}}\n\n")
+        return head + "\n".join(self.lines) + "\n\\bibliography{references}\n\n\\end{document}\n"
 
 
 def main():
@@ -292,18 +332,28 @@ def main():
     if "{{" in md:
         sys.exit("Report still has unfilled placeholders.")
     tokens = mistune.create_markdown(renderer=None, plugins=["table"])(md)
-    tex = Tex().document(tokens)
+    doc = Tex()
+    tex = doc.document(tokens)
+    # "0.67^*d*" in Markdown: write the power as math
+    tex = re.sub(r"([\d.]+)\\\^\{\}\$([A-Za-z])\$", r"$\1^{\2}$", tex)
     open(OUT, "w", encoding="utf-8").write(tex)
-    # basic checks: every \ref has a label, every \cite a bibitem
+    # basic checks: every \ref has a label, every reference is in references.bib
     labels = set(re.findall(r"\\label\{([^}]+)\}", tex))
     missing = sorted(set(re.findall(r"\\ref\{([^}]+)\}", tex)) - labels)
-    items = set(re.findall(r"\\bibitem\{([^}]+)\}", tex))
+    keys = set(re.findall(r"@\w+\{([^,\s]+),", open(BIB, encoding="utf-8").read()))
     cites = {c for g in re.findall(r"\\cite\{([^}]+)\}", tex) for c in g.split(",")}
+    listed = {CITE_KEYS[n] for n in doc.bib}
     print("wrote", OUT)
     if missing:
         print("WARNING: \\ref without label:", missing)
-    if cites - items:
-        print("WARNING: \\cite without bibitem:", sorted(cites - items))
+    if cites - keys:
+        print("WARNING: \\cite not in references.bib:", sorted(cites - keys))
+    if listed != keys or listed - cites:
+        print("WARNING: Markdown references, references.bib and citations differ:",
+              sorted(listed ^ keys), sorted(listed - cites))
+    for f in ("acl.sty", "acl_natbib.bst"):
+        if not os.path.isfile(os.path.join(PROJ, f)):
+            print(f"WARNING: {f} is missing from the project folder")
     left = [c for c in set(tex) if ord(c) > 127 and c not in "áéíóúñüÁÉÓ"]
     if left:
         print("WARNING: characters pdflatex may not handle:", left)

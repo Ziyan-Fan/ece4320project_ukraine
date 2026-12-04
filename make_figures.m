@@ -1,7 +1,7 @@
 function make_figures()
-% Figures 1-4 and 6 of the report, from the MATLAB results
+% Figures 1, 2 and 4-6 of the report, from the MATLAB results
 % (analyze_placements.m writes analysis/results/report_results.mat).
-% Figure 5 is exported by verify_final_placements.m.
+% Figure 3 is exported by verify_final_placements.m.
 
 projectDir = fileparts(mfilename('fullpath'));
 addpath(genpath(fullfile(projectDir, 'matpower7.1')));
@@ -24,7 +24,7 @@ save_png(fig, fullfile(outDir, 'fig1_network.png'));
 drawPlacements(G, A.plans.final, A.scores.final, fullfile(outDir, 'fig2_placements.png'));
 drawPlacements(G, A.plans.robust, A.scores.robustCorrected, fullfile(outDir, 'fig6_robust_placements.png'));
 
-% Figure 3: expected load shed vs attack budget, by method
+% Figure 4: expected load shed vs attack budget, by method
 fig = newFigure(6.8, 3.6);
 ax = axes(fig); hold(ax, 'on');
 K = 1:6;
@@ -43,9 +43,9 @@ xlim(ax, [0.8 6.2]); xticks(ax, K); ylim(ax, [0 40]);
 xlabel(ax, 'Lines the attacker can target (num\_attack)');
 ylabel(ax, 'Expected load shed (% of demand)');
 legend(ax, 'Location', 'northwest', 'Box', 'off', 'FontSize', 8);
-save_png(fig, fullfile(outDir, 'fig3_methods.png'));
+save_png(fig, fullfile(outDir, 'fig4_methods.png'));
 
-% Figure 4: one-unit move sensitivity of the recommended placements
+% Figure 5: one-unit move sensitivity of the recommended placements
 fig = newFigure(6.8, 3.3);
 ax = axes(fig); hold(ax, 'on');
 stream = RandStream('mt19937ar', 'Seed', 0);
@@ -59,7 +59,7 @@ styleAxes(ax, G);
 xlim(ax, [0.5 6.5]); xticks(ax, K);
 xlabel(ax, 'Lines the attacker can target (num\_attack)');
 ylabel(ax, {'Increase over selected plan', '(percentage points)'});
-save_png(fig, fullfile(outDir, 'fig4_sensitivity.png'));
+save_png(fig, fullfile(outDir, 'fig5_sensitivity.png'));
 fprintf('figures written to %s\n', outDir);
 end
 

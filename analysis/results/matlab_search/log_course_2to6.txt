@@ -42,3 +42,4 @@ course data, num_attack = 6
   k=6 draft (status update)   11.5518% ->  10.9525%  (4557 s)
   k=6 k=5 best + 4            12.4378% ->  10.9525%  (5103 s)
   k=6 earlier Python search   10.9525% ->  10.9525%  (5107 s)
+  k=6 best 10.9525% (16602 placements scored, 11147 s)

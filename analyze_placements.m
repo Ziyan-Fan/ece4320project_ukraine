@@ -24,6 +24,27 @@ end
 A.search.course = C; A.search.corrected = Q;
 A.plans.final = [C.bestPlan];
 A.plans.robust = [Q.bestPlan];
+% Where the search ends at a different placement with exactly the same
+% score as the placement already in the plan file (scored with the course
+% simulate_attack by verify_final_placements.m), keep the scored one and
+% record the tie.
+files = {'final_plans.csv', 'robust_plans.csv'}; fields = {'final', 'robust'};
+data = {course, corr}; S = {C, Q};
+for n = 1:2
+    A.ties.(fields{n}) = {};
+    file = fullfile(resDir, files{n});
+    if ~isfile(file), continue; end
+    old = readmatrix(file);
+    for k = K
+        if isequal(old(:, k), A.plans.(fields{n})(:, k)), continue; end
+        if fast_attack(data{n}, old(:, k), k, F) == S{n}(k).bestValue
+            A.ties.(fields{n})(end + 1, :) = {k, A.plans.(fields{n})(:, k)};
+            A.plans.(fields{n})(:, k) = old(:, k);
+            [S{n}(k).oneMove, S{n}(k).removeOne] = sensitivity(data{n}, old(:, k), k, F);
+        end
+    end
+end
+C = S{1}; Q = S{2};
 writematrix(A.plans.final, fullfile(resDir, 'final_plans.csv'));
 writematrix(A.plans.robust, fullfile(resDir, 'robust_plans.csv'));
 
@@ -52,8 +73,8 @@ for k = K
     A.scores.noneCourse(k) = fast_attack(course, zeros(nl, 1), k, F);
     A.scores.noneCorrected(k) = fast_attack(corr, zeros(nl, 1), k, F);
 end
-assert(max(abs(A.scores.finalCourse - [C.bestValue])) < 1e-15);
-assert(max(abs(A.scores.robustCorrected - [Q.bestValue])) < 1e-15);
+assert(isequal(A.scores.finalCourse, [C.bestValue]));
+assert(isequal(A.scores.robustCorrected, [Q.bestValue]));
 
 % Table 2: simple rules and the status-update placement
 U = load(fullfile(resDir, 'status_update_fast.mat'));
@@ -121,6 +142,26 @@ A.resolve = struct('total', size(R, 1), 'converged', sum(conv), 'qrelax', sum(q)
 
 save(fullfile(resDir, 'report_results.mat'), '-struct', 'A');
 printTables(A);
+end
+
+function [oneMove, removeOne] = sensitivity(D, plan, k, F)
+% one-unit moves and removals around a placement, as in search_defense.m
+nl = numel(plan);
+scorer = AttackScorer(D, k, F);
+scorer.setBase(plan);
+oneMove = [];
+for a = find(plan).'
+    for b = setdiff(1:nl, a)
+        q = plan; q(a) = q(a) - 1; q(b) = q(b) + 1;
+        if k >= 5, v = scorer.scoreMove(q, [a b]); else, v = scorer.score(q); end
+        oneMove(end + 1, :) = [a, b, v]; %#ok<AGROW>
+    end
+end
+removeOne = [];
+for a = find(plan).'
+    q = plan; q(a) = q(a) - 1;
+    removeOne(end + 1, :) = [a, scorer.score(q)]; %#ok<AGROW>
+end
 end
 
 function n = countFailed(D, targets, F)

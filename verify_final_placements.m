@@ -81,7 +81,7 @@ if ~isempty(showIndex)
     if ~exist(fullfile(projectDir, 'figures'), 'dir')
         mkdir(fullfile(projectDir, 'figures'));
     end
-    exportgraphics(gcf, fullfile(projectDir, 'figures', 'fig5_outcome_k4.png'), ...
+    exportgraphics(gcf, fullfile(projectDir, 'figures', 'fig3_outcome_k4.png'), ...
         'Resolution', 150);
     close(gcf);
 end
