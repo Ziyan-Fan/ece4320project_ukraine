@@ -3,3 +3,6 @@ analysis/cache_corrected/
 __pycache__/
 .DS_Store
 *.asv
+
+analysis/build_report.py
+analysis/build_tex.py
