@@ -1,0 +1,18 @@
+
+corrected data, num_attack = 1
+  k=1 tail p=2                 3.2619% ->   3.2619%  (1 s)
+  k=1 tail p=8                 3.2619% ->   3.2619%  (1 s)
+  k=1 tail p=24                3.2619% ->   3.2619%  (1 s)
+  k=1 draft (status update)    3.2619% ->   3.2619%  (1 s)
+  k=1 Table 1 placement        3.2619% ->   3.2619%  (1 s)
+  k=1 earlier Python search    3.2619% ->   3.2619%  (1 s)
+  k=1 best 3.2619% (9615 placements scored, 65 s)
+
+corrected data, num_attack = 2
+  k=2 tail p=2                10.2534% ->   6.8698%  (23 s)
+  k=2 tail p=8                 8.4378% ->   6.8698%  (31 s)
+  k=2 tail p=24                8.4378% ->   6.8698%  (31 s)
+  k=2 draft (status update)    8.4378% ->   6.8698%  (35 s)
+  k=2 k=1 best + 4             8.4378% ->   6.8698%  (36 s)
+  k=2 Table 1 placement        8.4378% ->   6.9408%  (41 s)
+  k=2 earlier Python search    6.8698% ->   6.8698%  (41 s)

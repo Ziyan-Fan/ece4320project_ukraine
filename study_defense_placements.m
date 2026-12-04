@@ -1,10 +1,16 @@
-function results = study_defense_placements(attackBudgets)
+function results = study_defense_placements(attackBudgets, scorer)
 % Compare defensive allocations on the supplied synthetic course case.
 % By default, evaluate one through five allowed line outages. Pass a vector
-% of budgets from 1 through 6 to select other cases. Budget six can be slow.
+% of budgets from 1 through 6 to select other cases. Budget six can be slow
+% with the course simulator; pass scorer = 'fast' to score with
+% fast_attack.m instead (same result, see verify_with_fast_attack.m).
 if nargin == 0
     attackBudgets = 1:5;
 end
+if nargin < 2
+    scorer = 'course';
+end
+useFast = strcmp(scorer, 'fast');
 validateattributes(attackBudgets, {'numeric'}, ...
     {'vector', 'nonempty', 'integer', '>=', 1, '<=', 6});
 
@@ -17,6 +23,12 @@ cd(projectDir);
 addpath(genpath(fullfile(projectDir, 'matpower7.1')));
 
 data = load('contingency_data6.mat', 'samples', 'loadshed', 'success');
+if useFast
+    F = fast_attack_prepare(data, max(attackBudgets));
+    score = @(plan, k) fast_attack(data, plan, k, F);
+else
+    score = @(plan, k) simulate_attack(plan, k, false);
+end
 outageCount = sum(data.samples, 1).';
 lineCount = size(data.samples, 1);
 opts = setParameters;
@@ -43,22 +55,22 @@ for budgetIndex = 1:numel(attackBudgets)
     singles = outageCount(eligible) == 1;
 
     plans = zeros(lineCount, numel(methodNames));
-    plans(:, 1) = greedyPlacement(incidence(singles, :), risk(singles), ...
+    plans(:, 1) = greedy_placement(incidence(singles, :), risk(singles), ...
         residual, defenseBudget, 1);
     plans(randperm(stream, lineCount, defenseBudget), 2) = 1;
     tailPowers = [2, 8, 24];
     for i = 1:numel(tailPowers)
-        plans(:, i + 2) = greedyPlacement(incidence, risk, residual, ...
+        plans(:, i + 2) = greedy_placement(incidence, risk, residual, ...
             defenseBudget, tailPowers(i));
     end
     assert(all(sum(plans, 1) == defenseBudget));
 
     fprintf('\nAllowed outages %d, defense budget %d\n', k, defenseBudget);
-    noDefense = simulate_attack(zeros(lineCount, 1), k, false);
+    noDefense = score(zeros(lineCount, 1), k);
     fprintf('  %-25s %9.5f%%\n', 'No defense', 100 * noDefense);
     scores = zeros(1, size(plans, 2));
     for i = 1:numel(scores)
-        scores(i) = simulate_attack(plans(:, i), k, false);
+        scores(i) = score(plans(:, i), k);
         fprintf('  %-25s %9.5f%%\n', methodNames{i}, 100 * scores(i));
     end
 
@@ -67,7 +79,7 @@ for budgetIndex = 1:numel(attackBudgets)
     neighbors = sampledMoves(initialPlan, stream);
     neighborScores = zeros(1, size(neighbors, 2));
     for i = 1:numel(neighborScores)
-        neighborScores(i) = simulate_attack(neighbors(:, i), k, false);
+        neighborScores(i) = score(neighbors(:, i), k);
         fprintf('  One-unit move %d of %d      %9.5f%%\n', ...
             i, numel(neighborScores), 100 * neighborScores(i));
     end
@@ -75,10 +87,12 @@ for budgetIndex = 1:numel(attackBudgets)
     finalists = [initialPlan, neighbors];
     bestPlan = finalists(:, winner);
     assert(sum(bestPlan) == defenseBudget && all(bestPlan >= 0));
-    [verifiedScore, ~, outcomes] = simulate_attack(bestPlan, k, false);
-    assert(abs(verifiedScore - bestScore) < 1e-12);
-    assert(abs(sum(outcomes.probability) - 1) < 1e-12);
-    assert(abs(outcomes.probability.' * outcomes.loadshed - bestScore) < 1e-12);
+    if ~useFast
+        [verifiedScore, ~, outcomes] = simulate_attack(bestPlan, k, false);
+        assert(abs(verifiedScore - bestScore) < 1e-12);
+        assert(abs(sum(outcomes.probability) - 1) < 1e-12);
+        assert(abs(outcomes.probability.' * outcomes.loadshed - bestScore) < 1e-12);
+    end
 
     alternatives = [scores, neighborScores];
     testedPlans = [plans, neighbors];
@@ -104,19 +118,6 @@ for budgetIndex = 1:numel(attackBudgets)
     results(budgetIndex).selectedPlan = bestPlan;
     results(budgetIndex).selectedLoadShed = bestScore;
     results(budgetIndex).nextBestLoadShed = nearestScore;
-end
-end
-
-function placement = greedyPlacement(incidence, risk, residual, budget, power)
-% Adding a defense reduces the joint failure probability in each scenario
-% containing that branch. Choose the largest reduction in pooled tail risk.
-weights = (risk / max(risk)).^power;
-placement = zeros(size(incidence, 2), 1);
-for i = 1:budget
-    [~, line] = max(incidence.' * weights);
-    placement(line) = placement(line) + 1;
-    weights(logical(incidence(:, line))) = ...
-        weights(logical(incidence(:, line))) * residual^power;
 end
 end
 

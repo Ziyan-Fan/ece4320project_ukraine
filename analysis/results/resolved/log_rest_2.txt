@@ -1,0 +1,9 @@
+OSQP Error!
+chunk 2 of 4: 700 cases, 0 already done
+  100/700 done, 25 s elapsed, 0.25 s per case, 96 converged
+  200/700 done, 50 s elapsed, 0.25 s per case, 174 converged
+  300/700 done, 65 s elapsed, 0.22 s per case, 258 converged
+  400/700 done, 90 s elapsed, 0.22 s per case, 356 converged
+  500/700 done, 105 s elapsed, 0.21 s per case, 453 converged
+  600/700 done, 117 s elapsed, 0.19 s per case, 551 converged
+  700/700 done, 138 s elapsed, 0.20 s per case, 643 converged

@@ -1,0 +1,5 @@
+analysis/cache/
+analysis/cache_corrected/
+__pycache__/
+.DS_Store
+*.asv

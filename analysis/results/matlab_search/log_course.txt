@@ -1,0 +1,16 @@
+
+course data, num_attack = 1
+  k=1 tail p=2                 3.2619% ->   3.2619%  (1 s)
+  k=1 tail p=8                 3.2619% ->   3.2619%  (1 s)
+  k=1 tail p=24                3.2619% ->   3.2619%  (1 s)
+  k=1 draft (status update)    3.2619% ->   3.2619%  (1 s)
+  k=1 earlier Python search    3.2619% ->   3.2619%  (1 s)
+  k=1 best 3.2619% (9615 placements scored, 68 s)
+
+course data, num_attack = 2
+  k=2 tail p=2                10.2534% ->   6.6512%  (22 s)
+  k=2 tail p=8                 6.9408% ->   6.6512%  (27 s)
+  k=2 tail p=24                6.9408% ->   6.6512%  (27 s)
+  k=2 draft (status update)    6.8698% ->   6.6512%  (33 s)
+  k=2 k=1 best + 4             7.3388% ->   6.6512%  (33 s)
+  k=2 earlier Python search    6.6512% ->   6.6512%  (33 s)

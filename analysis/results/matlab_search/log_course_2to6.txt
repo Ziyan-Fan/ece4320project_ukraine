@@ -1,0 +1,44 @@
+
+course data, num_attack = 2
+  k=2 tail p=2                10.2534% ->   6.6512%  (8 s)
+  k=2 tail p=8                 6.9408% ->   6.6512%  (10 s)
+  k=2 tail p=24                6.9408% ->   6.6512%  (10 s)
+  k=2 draft (status update)    6.8698% ->   6.6512%  (12 s)
+  k=2 k=1 best + 4             7.3388% ->   6.6512%  (12 s)
+  k=2 earlier Python search    6.6512% ->   6.6512%  (12 s)
+  k=2 best 6.6512% (67255 placements scored, 638 s)
+
+course data, num_attack = 3
+  k=3 tail p=2                11.8507% ->   8.7022%  (14 s)
+  k=3 tail p=8                 9.3667% ->   8.7022%  (17 s)
+  k=3 tail p=24                9.3667% ->   8.7022%  (22 s)
+  k=3 draft (status update)    9.3667% ->   8.7022%  (22 s)
+  k=3 k=2 best + 4             9.3667% ->   8.7022%  (27 s)
+  k=3 earlier Python search    8.7022% ->   8.7022%  (27 s)
+  k=3 best 8.7022% (76973 placements scored, 919 s)
+
+course data, num_attack = 4
+  k=4 tail p=2                11.5514% ->  10.1473%  (29 s)
+  k=4 tail p=8                11.4871% ->  10.1473%  (40 s)
+  k=4 tail p=24               11.4871% ->  10.1473%  (40 s)
+  k=4 draft (status update)   10.6048% ->  10.1473%  (45 s)
+  k=4 k=3 best + 4            10.2170% ->  10.1473%  (49 s)
+  k=4 earlier Python search    9.9779% ->   9.9779%  (54 s)
+  k=4 best 9.9779% (129581 placements scored, 1621 s)
+
+course data, num_attack = 5
+  k=5 tail p=2                12.4319% ->  10.7811%  (70 s)
+  k=5 tail p=8                12.1803% ->  10.7811%  (107 s)
+  k=5 tail p=24               12.0138% ->  10.7811%  (128 s)
+  k=5 draft (status update)   12.0138% ->  10.7811%  (128 s)
+  k=5 k=4 best + 4            11.2343% ->  10.7811%  (147 s)
+  k=5 earlier Python search   10.7496% ->  10.7496%  (162 s)
+  k=5 best 10.7496% (30894 placements scored, 707 s)
+
+course data, num_attack = 6
+  k=6 tail p=2                13.5327% ->  10.9525%  (2566 s)
+  k=6 tail p=8                11.5518% ->  10.9525%  (3354 s)
+  k=6 tail p=24               12.1089% ->  10.9525%  (4552 s)
+  k=6 draft (status update)   11.5518% ->  10.9525%  (4557 s)
+  k=6 k=5 best + 4            12.4378% ->  10.9525%  (5103 s)
+  k=6 earlier Python search   10.9525% ->  10.9525%  (5107 s)

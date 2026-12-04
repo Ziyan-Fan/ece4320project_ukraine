@@ -4,11 +4,17 @@ November 23, 2026 · Option 1, Best Defense Locations
 
 ## Project goal
 
-I’m testing where to place defenses on the course’s 41-line synthetic grid to minimize expected load shedding, measured as a percentage of total demand. In the simulator, `num_attack` is the maximum number of distinct lines the attacker can target in one round. Each line can be targeted once. The defense budget is `4 × num_attack`, and multiple defense units can protect the same line.
+I’m testing where to place defenses on the course’s 41-line synthetic grid to minimize expected load shedding. The simulator lets the attacker target up to `num_attack` distinct lines, with one attempt per line. The budget is `4 × num_attack` defense units, and several units can protect the same line.
+
+## MATLAB implementation
+
+My MATLAB script, `study_defense_placements.m`, uses load shedding data the course computed in MATPOWER with AC optimal power flow (AC OPF).
+
+1. **Build five plans.** I compare a random spread, a single-line outage method, and three methods that put different emphasis on severe multi-line outages. For each outage size, the script keeps up to 500 cases with the highest load shedding and valid AC OPF solutions. The outage-based methods use the amount of load shed and the probability of failure to place defenses one unit at a time.
+2. **Score each plan.** `simulate_attack` weights each outcome’s load shedding by its probability. A plan’s score is the highest expected load shedding found across the target sets the simulator evaluates.
+3. **Test nearby placements.** The script tries six one-unit moves from the best initial plan and keeps the lowest-scoring plan. It checks the defense budget and reruns the selected plan to verify its score.
 
 ## Progress and results
-
-The course data contain precomputed AC optimal power flow (AC OPF) results from MATPOWER. For each set of failed lines, AC OPF redispatches generation and estimates how much demand must be shed to stay within operating limits. The simulator calculates expected load shedding by weighting each outcome by its probability. A defense plan’s score is the highest expected load shedding the simulator finds across the target sets it evaluates.
 
 The table reports expected load shedding as a percentage of total demand.
 
@@ -25,4 +31,4 @@ Plans based on multi-line outages matched or beat the other methods tested in ev
 
 ## Challenges and next steps
 
-Larger attack budgets take longer to simulate because there are more possible outage combinations. For six targets, I ran the no-defense case to establish a baseline. To keep the placement search manageable, I used a shortlist of severe outages with valid AC OPF solutions to propose plans, then scored those plans with the course simulator. The simulator assigns zero load shedding to outages where the solver failed to converge, which can make expected load shedding too low. Before December 8, I’ll verify the reported placements and explain how the limited search and solver failures affect the conclusions.
+Larger attack budgets take longer to simulate, so I ran the six-target baseline with zero defenses. The simulator assigns zero load shedding when AC OPF fails to converge, which can make its estimates too low. Before December 8, I’ll check the reported placements and explain how the limited search and solver failures affect the conclusions.

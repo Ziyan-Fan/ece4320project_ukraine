@@ -1,0 +1,7 @@
+OSQP Error!
+chunk 3 of 6: 426 cases, 0 already done
+  100/426 done, 87 s elapsed, 0.87 s per case, 36 converged
+  200/426 done, 170 s elapsed, 0.85 s per case, 36 converged
+  300/426 done, 341 s elapsed, 1.14 s per case, 43 converged
+  400/426 done, 460 s elapsed, 1.15 s per case, 58 converged
+  426/426 done, 481 s elapsed, 1.13 s per case, 64 converged

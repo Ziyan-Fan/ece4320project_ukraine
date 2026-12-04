@@ -1,0 +1,49 @@
+
+corrected data, num_attack = 2
+  k=2 tail p=2                10.2534% ->   6.8698%  (8 s)
+  k=2 tail p=8                 8.4378% ->   6.8698%  (11 s)
+  k=2 tail p=24                8.4378% ->   6.8698%  (11 s)
+  k=2 draft (status update)    8.4378% ->   6.8698%  (12 s)
+  k=2 k=1 best + 4             8.4378% ->   6.8698%  (12 s)
+  k=2 Table 1 placement        8.4378% ->   6.9408%  (14 s)
+  k=2 earlier Python search    6.8698% ->   6.8698%  (14 s)
+  k=2 best 6.8698% (59378 placements scored, 532 s)
+
+corrected data, num_attack = 3
+  k=3 tail p=2                11.9500% ->   9.2543%  (9 s)
+  k=3 tail p=8                11.9500% ->   9.2543%  (20 s)
+  k=3 tail p=24               11.8663% ->   9.2543%  (27 s)
+  k=3 draft (status update)   11.9500% ->   9.2543%  (27 s)
+  k=3 k=2 best + 4             9.3958% ->   9.2543%  (30 s)
+  k=3 Table 1 placement       11.9500% ->   9.2543%  (37 s)
+  k=3 earlier Python search    9.2543% ->   9.2543%  (37 s)
+  k=3 best 9.2543% (68616 placements scored, 769 s)
+
+corrected data, num_attack = 4
+  k=4 tail p=2                14.2471% ->  10.3923%  (30 s)
+  k=4 tail p=8                14.1255% ->  10.3923%  (58 s)
+  k=4 tail p=24               14.1255% ->  10.3923%  (58 s)
+  k=4 draft (status update)   14.1255% ->  11.3160%  (78 s)
+  k=4 k=3 best + 4            11.3411% ->  10.3923%  (85 s)
+  k=4 Table 1 placement       14.2471% ->  10.4793%  (114 s)
+  k=4 earlier Python search   10.3923% ->  10.3923%  (114 s)
+  k=4 best 10.3923% (136110 placements scored, 1710 s)
+
+corrected data, num_attack = 5
+  k=5 tail p=2                16.4993% ->  11.3403%  (36 s)
+  k=5 tail p=8                16.3776% ->  11.3403%  (91 s)
+  k=5 tail p=24               16.3776% ->  11.3403%  (130 s)
+  k=5 draft (status update)   16.3776% ->  11.3403%  (131 s)
+  k=5 k=4 best + 4            12.5558% ->  11.2818%  (153 s)
+  k=5 Table 1 placement       15.3402% ->  11.2818%  (192 s)
+  k=5 earlier Python search   11.2818% ->  11.2818%  (201 s)
+  k=5 best 11.2818% (29574 placements scored, 617 s)
+
+corrected data, num_attack = 6
+  k=6 tail p=2                17.2608% ->  11.9447%  (2277 s)
+  k=6 tail p=8                16.9983% ->  11.9447%  (3771 s)
+  k=6 tail p=24               16.9983% ->  12.1194%  (4744 s)
+  k=6 draft (status update)   16.9983% ->  11.9447%  (4760 s)
+  k=6 k=5 best + 4            12.4784% ->  11.9447%  (5214 s)
+  k=6 Table 1 placement       16.2403% ->  11.9447%  (5644 s)
+  k=6 earlier Python search   11.8550% ->  11.8550%  (5945 s)

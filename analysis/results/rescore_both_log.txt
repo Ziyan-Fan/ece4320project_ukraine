@@ -1,0 +1,36 @@
+67536 re-solved cases
+
+num_attack = 1
+  solved      3.2619%   targets 3
+
+num_attack = 2
+  solved      8.4378%   targets [5 15]
+
+num_attack = 3
+  solved     11.9500%   targets [5 15 29]
+
+num_attack = 4
+  solved     14.2471%   targets [4 5 15 29]
+
+num_attack = 5
+  solved     15.3402%   targets [4 5 15 19 29]
+
+Re-solved cases: 5599 converged with other MIPS settings; of the rest, 54813 solve with relaxed reactive limits.
+67536 re-solved cases
+
+num_attack = 1
+  solved      3.2619%   targets 3
+
+num_attack = 2
+  solved      6.8698%   targets [2 11]
+
+num_attack = 3
+  solved      9.2543%   targets [21 27 29]
+
+num_attack = 4
+  solved     10.3923%   targets [4 21 27 29]
+
+num_attack = 5
+  solved     11.2818%   targets [4 12 13 19 36]
+
+Re-solved cases: 5599 converged with other MIPS settings; of the rest, 54813 solve with relaxed reactive limits.

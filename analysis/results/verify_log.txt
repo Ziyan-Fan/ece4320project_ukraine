@@ -1,0 +1,36 @@
+
+num_attack = 1, 4 of 4 units used
+  No defense:              5.0606%
+  Recommended placement:   3.2619%  (1.0 s)
+  Branch rows x units:   4x1 13x2 29x1
+  Attacker targets:      3
+
+num_attack = 2, 8 of 8 units used
+  No defense:             15.3036%
+  Recommended placement:   6.6512%  (0.1 s)
+  Branch rows x units:   2x2 4x1 11x1 12x1 13x1 21x1 28x1
+  Attacker targets:      12 36
+
+num_attack = 3, 12 of 12 units used
+  No defense:             25.7710%
+  Recommended placement:   8.7022%  (0.2 s)
+  Branch rows x units:   2x3 4x1 11x2 12x2 13x1 21x1 26x1 28x1
+  Attacker targets:      4 17 28
+
+num_attack = 4, 16 of 16 units used
+  No defense:             28.8162%
+  Recommended placement:   9.9779%  (3.2 s)
+  Branch rows x units:   2x3 4x1 11x3 12x3 13x1 17x1 21x1 26x1 27x1 28x1
+  Attacker targets:      2 3 11 30
+
+num_attack = 5, 20 of 20 units used
+  No defense:             32.7117%
+  Recommended placement:  10.7496%  (277.0 s)
+  Branch rows x units:   2x3 3x1 4x1 11x2 12x3 13x2 21x1 25x1 26x1 28x2 29x1 30x1 33x1
+  Attacker targets:      4 19 21 27 29
+
+num_attack = 6, 24 of 24 units used
+  No defense:             35.7393%
+  Recommended placement:  10.9525%  (9410.6 s)
+  Branch rows x units:   2x2 3x2 4x2 11x3 12x3 13x2 21x2 25x1 26x1 28x3 29x1 30x1 33x1
+  Attacker targets:      19 21 26 27 29 33
