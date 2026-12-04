@@ -1,8 +1,7 @@
 # ECE 4320 Defend Ukraine: Task 1, Best Defense Locations
 
-Ziyan Fan and Sawyer Faulkner. All analysis runs in MATLAB R2025a (with the
-Mapping Toolbox for the course map); Python is used only to turn the report
-into PDF and LaTeX.
+Ziyan Fan and Sawyer Faulkner. All analysis runs in MATLAB R2025a; Python is
+used only to turn the Markdown report into PDF.
 
 ## Report
 
@@ -10,10 +9,10 @@ into PDF and LaTeX.
 |---|---|
 | `option1_final_report.md` | Final report (source) |
 | `ECE4320_Final_Report_Fan_Faulkner.pdf` | Final report, built with `python3 analysis/build_report.py` |
-| `ECE4320_Final_Report_Fan_Faulkner.tex` | ACL-format LaTeX version, built with `python3 analysis/build_tex.py`; compile with pdfLaTeX + BibTeX |
+| `ECE4320_Final_Report_Fan_Faulkner.tex` | ACL-format paper. Generated once by `analysis/build_tex.py`, now edited by hand (the script will not overwrite it); compile with pdfLaTeX + BibTeX. Uses the vector figures `figures/*.pdf` |
 | `references.bib`, `acl.sty`, `acl_natbib.bst` | Bibliography and the official ACL style files ([acl-org/acl-style-files](https://github.com/acl-org/acl-style-files)) used by the `.tex` |
 | `option1_status_update.md` | Earlier status update |
-| `figures/` | Report figures |
+| `figures/` | Report figures (`.pdf` vector for LaTeX, `.png` for the Markdown PDF), all drawn by `make_figures.m` |
 
 ## Course files (unchanged)
 
@@ -31,7 +30,7 @@ handout `ECE 4320 Ukraine Project.pdf`.
 | Starting rules | `study_defense_placements.m` (status update), `tail_rule_placement.m`, `single_outage_placement.m`, `topup_placement.m`, `greedy_placement.m`, `tail_scenarios.m` |
 | Search | `search_defense.m`, driven by `run_matlab_search.m` |
 | Proof for one attacked line | `prove_k1_optimal.m` |
-| Official scoring | `verify_final_placements.m` (course `simulate_attack`, exports Figure 3) |
+| Official scoring | `verify_final_placements.m` (course `simulate_attack`) |
 | Non-converged cases | `resolve_failed_cases.m` (re-solve with MATPOWER), `corrected_contingency_data.m`, `list_failed_cases.m`, `simulate_attack_with_data.m`, `rescore_with_resolved.m` |
 | Tables and figures | `analyze_placements.m`, `make_figures.m` |
 
@@ -43,8 +42,8 @@ save('analysis/results/status_update_fast.mat', 'results');
 run_matlab_search('course', 1:6);                          % Table 1 placements
 run_matlab_search('corrected', 1:6);                       % data-robust placements (Table 6)
 A = analyze_placements;                                    % all tables
-make_figures;                                              % Figures 1, 2 and 4-6
-results = verify_final_placements;                         % official scores, Figure 3
+make_figures;                                              % Figures 1-6
+results = verify_final_placements;                         % official scores
 T = verify_with_fast_attack;                               % fast scoring vs course code
 ```
 

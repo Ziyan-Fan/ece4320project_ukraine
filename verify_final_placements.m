@@ -3,14 +3,14 @@ function results = verify_final_placements(attackBudgets, plansFile)
 % The placements are read from analysis/results/final_plans.csv, a 41-by-6
 % matrix whose column k is the recommended plan for num_attack = k. The
 % function checks the budget rule (at most 4*num_attack units), prints the
-% expected load shed and targeted lines, saves the results, and exports
-% the course map of the all-fail outcome for num_attack = 4.
+% expected load shed and targeted lines, and saves the results (the
+% outcomes for num_attack = 4 are drawn in Figure 3 by make_figures.m).
 %
 % Example: results = verify_final_placements;        % budgets 1 to 6
 %          results = verify_final_placements(1:5);   % skip the slow case
 %          results = verify_final_placements(1:6, 'robust_plans.csv');
 % plansFile: another plan file in analysis/results (the results are then
-% saved as <name>_results.mat and no figure is exported).
+% saved as <name>_results.mat).
 if nargin == 0 || isempty(attackBudgets)
     attackBudgets = 1:6;
 end
@@ -67,22 +67,6 @@ if isMain
 else
     [~, name] = fileparts(plansFile);
     save(fullfile(projectDir, 'analysis', 'results', [name '_results.mat']), 'results');
-    return
 end
 
-% Course map of the outcome in which every targeted line fails (k = 4)
-showIndex = find([results.numAttack] == 4, 1);
-if ~isempty(showIndex)
-    r = results(showIndex);
-    set(0, 'DefaultFigureVisible', 'off');
-    set(0, 'DefaultFigurePosition', [0 0 1500 1000]);
-    evalc('displayOutcome(r.plan, r.outcomes, numel(r.outcomes.failures))');
-    theme(gcf, 'light');   % MATLAB may follow a dark desktop theme
-    if ~exist(fullfile(projectDir, 'figures'), 'dir')
-        mkdir(fullfile(projectDir, 'figures'));
-    end
-    exportgraphics(gcf, fullfile(projectDir, 'figures', 'fig3_outcome_k4.png'), ...
-        'Resolution', 150);
-    close(gcf);
-end
 end

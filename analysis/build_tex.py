@@ -21,6 +21,9 @@ import sys
 
 import mistune
 
+# The .tex is now edited by hand (ACL polish pass, December 2026). Refuse to
+# overwrite it unless --force is given.
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(HERE)
 SRC = os.path.join(PROJ, "option1_final_report.md")
@@ -51,7 +54,26 @@ PREAMBLE = r"""\documentclass[11pt]{article}
 \usepackage{enumitem}
 \setlist{itemsep=1pt,topsep=3pt}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\setlength\titlebox{6.5cm}
+\setlength\titlebox{5.2cm}
+% keep figures and tables next to the text that discusses them: allow large
+% floats at the top of a page (the default limits push the tall maps, and
+% every float after them, to the end of the paper)
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{totalnumber}{5}
+% pages that hold only floats start at the top instead of centering them
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@dblfptop}{0pt}
+\makeatother
+% do not stretch the space between paragraphs and list items to fill a column
+\raggedbottom
 """
 
 SUPER = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
@@ -106,6 +128,7 @@ class Tex:
         self.abstract = None
         self.want_abstract = False
         self.last_table = None           # index in self.lines of a table just written
+        self.appendix_at = None          # index in self.lines where the appendix starts
 
     # ---------- inline ----------
     def inline(self, nodes, cite=True):
@@ -192,7 +215,10 @@ class Tex:
             self.want_abstract = True    # its first paragraph is the abstract
         if text.startswith("Appendix"):
             title = escape(text.split(":", 1)[-1].strip())
-            self.lines.append(f"\\appendix\n\\section{{{title}}}\\label{{sec:appendix}}\n")
+            self.appendix_at = len(self.lines)
+            # ragged right: long code names in a narrow column would otherwise
+            # leave wide gaps between words
+            self.lines.append(f"\\appendix\n\\section{{{title}}}\\label{{sec:appendix}}\n\\begingroup\\raggedright\n")
             return
         m = re.match(r"(\d+(?:\.\d+)*)\.? (.*)", text)
         cmd = {2: "section", 3: "subsection", 4: "subsubsection"}[level]
@@ -239,11 +265,11 @@ class Tex:
         num = m.group(1) if m else "x"
         cap = re.sub(r"^Figure~\\ref\{fig:\d+\}\.\s*", "", self.inline(img["children"]))
         url = img["attrs"]["url"]
-        env, where, width = (("figure*", "[t]", r"\textwidth") if num in WIDE_FIGURES
-                             else ("figure", "[tb]", r"\columnwidth"))
+        env, where, width, height = (("figure*", "[!t]", r"\textwidth", "0.6") if num in WIDE_FIGURES
+                                     else ("figure", "[!htbp]", r"\columnwidth", "0.4"))
         self.lines.append(
             f"\\begin{{{env}}}{where}\n\\centering\n"
-            f"\\includegraphics[width={width},height=0.72\\textheight,keepaspectratio]{{{url}}}\n"
+            f"\\includegraphics[width={width},height={height}\\textheight,keepaspectratio]{{{url}}}\n"
             f"\\caption{{{cap}}}\\label{{fig:{num}}}\n\\end{{{env}}}\n")
 
     def list(self, n):
@@ -294,7 +320,7 @@ class Tex:
         span = wide or ncol >= 7
         float_env = "table*" if span else "table"
         env, open_args = ("tabularx", r"{\textwidth}") if wide else ("tabular", "")
-        out = [f"\\begin{{{float_env}}}[t]\n\\centering\\small",
+        out = [f"\\begin{{{float_env}}}{'[!t]' if span else '[!htbp]'}\n\\centering\\small",
                f"\\caption{{{cap}}}\\label{{tab:{num}}}"]
         if not wide:
             out.append("\\begin{adjustbox}{max width=%s}" % (r"\textwidth" if span else r"\columnwidth"))
@@ -324,10 +350,18 @@ class Tex:
         head = (PREAMBLE + f"\n\\title{{{self.title}}}\n\\author{{{names}{info}}}\n\n"
                 "\\begin{document}\n\\maketitle\n\n"
                 f"\\begin{{abstract}}\n{self.abstract or ''}\n\\end{{abstract}}\n\n")
-        return head + "\n".join(self.lines) + "\n\\bibliography{references}\n\n\\end{document}\n"
+        # ACL order: body, references, then the appendix
+        cut = self.appendix_at if self.appendix_at is not None else len(self.lines)
+        return (head + "\n".join(self.lines[:cut]) + "\n\\bibliography{references}\n\n"
+                + "\n".join(self.lines[cut:])
+                + ("\\par\\endgroup\n" if self.appendix_at is not None else "")
+                + "\n\\end{document}\n")
 
 
 def main():
+    if os.path.exists(OUT) and "--force" not in sys.argv:
+        sys.exit(OUT + " is edited by hand; run with --force to regenerate it "
+                 "from the Markdown (this discards the hand edits).")
     md = open(SRC, encoding="utf-8").read()
     if "{{" in md:
         sys.exit("Report still has unfilled placeholders.")

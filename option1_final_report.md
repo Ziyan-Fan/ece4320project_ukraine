@@ -12,7 +12,7 @@ Russia's campaign against Ukraine's power system has made the placement of scarc
 - **Where to defend.** Every placement protects the same core: the sole connection to the Kharkiv-area load (line 13), the line from the largest generator to the largest load in the Donbas (line 12), a feeder into the Kyiv area (line 11), the Odesa generator connection (line 2), the Dnipro–Kryvyi Rih link (line 28), and the sole connection to southern Crimea (line 4). Additional units spread to secondary lines in the west and south as the attacker grows stronger, with at most three units per line.
 - **How we found them.** We wrote an exact, much faster MATLAB version of the course simulator and ran a local search with random restarts from several heuristic starting plans, scoring more than 330,000 placements. The search improves on our status-update plans by up to 1.26 percentage points and on simple rules by up to 18.5 points. For *k* = 1, checking all 135,751 possible placements in MATLAB proves the recommendation is the unique optimum.
 - **Sensitivity.** A few alternatives perform within 0.1 points, differing in one or two units, but moving any unit typically costs about 1 point, and placements designed for an attacker with three or more lines still cut the damage of a six-line attack by more than half.
-- **Limitation found, and a fix.** The course data count the 4.3% of power-flow cases that did not converge as harmless. Re-solving the 70,094 such cases that matter showed that most are islands that cannot be operated. Counting them raises the expected load shed of our placements by up to 5.3 points, because the attacker then targets lines 5 and 15 in the north-west. Searching again on the corrected data gave *data-robust* placements (Table 6) that move two to five units, mainly onto line 5. They cost 0.2 to 0.9 points by the course simulator's measure but hold the corrected expected load shed to 3.26% to 11.86%, 1.6 to 4.4 points below the placements of Table 1. We recommend them for an actual deployment.
+- **Limitation found, and a fix.** The course data count the 4.3% of power-flow cases that did not converge as harmless. Re-solving the 70,094 such cases that matter showed that most are islands that cannot be operated. Counting them raises the expected load shed of our placements by up to 5.3 points, because the attacker then targets lines 5 and 15 in the north-west. Searching again on the corrected data gave *data-robust* placements (Table 6) that move two to five units, mainly onto line 5. They cost 0.2 to 0.9 points by the course simulator's measure but hold the corrected expected load shed to 3.26% to 11.85%, 1.6 to 4.4 points below the placements of Table 1. We recommend them for an actual deployment.
 
 ## 1. Introduction: Ukraine's Energy Crisis
 
@@ -83,7 +83,7 @@ Line 4, the only connection to the 123 MW load at bus 24 in southern Crimea, is 
 
 The attacker's choice also changes character. Against the recommended *k* = 4 placement, the attacker targets lines 2, 3, 11 and 30 (Figure 3). Lines 2 and 11 carry three units each, so all four attacks succeed together with probability of only 3.7%, and most of the expected damage comes from partial successes. In general, a good placement leaves the attacker choosing among many attacks of similar, moderate value instead of a few attacks of high value.
 
-![Figure 3. Course visualization (`displayOutcome`) of the outcome in which every line targeted against the recommended *k* = 4 placement fails: lines 2, 3, 11 and 30 are all destroyed (dashed red), and 39.5% of demand is shed. This outcome has probability 3.7%; averaged over all 16 outcomes, the expected load shed is 9.98%. Blue triangles show defense units, and the percentage on each line is its power flow as a share of its rating.](figures/fig3_outcome_k4.png)
+![Figure 3. The outcome in which every line targeted against the recommended *k* = 4 placement fails: lines 2, 3, 11 and 30 are destroyed (dashed red), and 39.5% of demand is shed. Buses that lose load are red, and the list gives the load each still serves; the outcome was recomputed with the course function `runopf_with_islands` and matches the course data. This outcome has probability 3.7%; averaged over all 16 outcomes, the expected load shed is 9.98%.](figures/fig3_outcome_k4.png)
 
 ## 5. Comparison with Alternative Approaches
 
@@ -179,7 +179,7 @@ Because the corrected data are a better estimate of the damage, we repeated the 
 | 3 | 8.70 | 11.95 | 9.25 | 9.25 | 2 | 2×3, 5×1, 11×2, 12×2, 13×1, 26×1, 28×2 |
 | 4 | 9.98 | 14.25 | 10.39 | 10.39 | 5 | 2×3, 3×1, 4×1, 5×1, 11×2, 12×2, 13×2, 26×1, 28×2, 29×1 |
 | 5 | 10.75 | 15.34 | 11.28 | 11.28 | 4 | 2×3, 3×1, 4×1, 5×2, 11×3, 12×2, 13×2, 17×1, 21×1, 26×1, 28×2, 29×1 |
-| 6 | 10.95 | 16.24* | 11.86 | 11.86 | 4 | 2×3, 3×1, 4×2, 5×2, 11×3, 12×3, 13×2, 17×1, 21×1, 26×1, 28×2, 29×1, 30×1, 33×1 |
+| 6 | 10.95 | 16.24* | 11.85 | 11.85 | 4 | 2×3, 3×1, 4×2, 5×2, 11×3, 12×3, 13×2, 17×1, 21×1, 26×1, 28×2, 29×1, 30×1, 33×1 |
 
 \*Lower bound (see Table 5).
 
@@ -212,7 +212,7 @@ Being next to a large generator is not enough by itself. Lines 2, 11, 12 and 13 
 
 **Simulator limitations.** The course data assign zero load shed to the 229,489 contingencies (about 4.3%) for which the AC optimal power flow did not converge, and the attacker's pruning rule can skip target sets that would have been more damaging [9]. Both make the reported expected load shed an optimistic estimate of the true worst case. Section 6.3 shows that the placements of Table 1 do partly exploit the first gap: counting the cases we could solve raises their expected load shed by up to 5.3 points. Our correction is itself approximate. It relaxes generator reactive limits as if reactive compensation were available, it leaves 7,987 cases unsolved at zero load shed, and six-line cases were corrected only where they could affect the six-line placements we studied, not across the whole data set.
 
-**Method limitations.** Local search with restarts finds very good placements but cannot prove that they are optimal; only for *k* = 1 did an exhaustive check prove that our 3.26% result cannot be improved (Section 6.1). Most starting plans reached the same best value, but two did not come easily: on the course data for *k* = 4, the heuristic starts stopped at 10.15% and only the restarts reached 9.98%, and on the corrected data for *k* = 6, the heuristic starts and restarts stopped at 11.94% or above, while the start from the earlier search gave 11.86%. The search was limited by computing time for *k* = 5 and 6, so better placements may exist there. The sensitivity results describe the placements our search visited, not every possible placement.
+**Method limitations.** Local search with restarts finds very good placements but cannot prove that they are optimal; only for *k* = 1 did an exhaustive check prove that our 3.26% result cannot be improved (Section 6.1). Most starting plans reached the same best value, but two did not come easily: on the course data for *k* = 4, the heuristic starts stopped at 10.15% and only the restarts reached 9.98%, and on the corrected data for *k* = 6, the heuristic starts and restarts stopped at 11.94% or above, while the start from the earlier search gave 11.85%. The search was limited by computing time for *k* = 5 and 6, so better placements may exist there. The sensitivity results describe the placements our search visited, not every possible placement.
 
 ## 9. Conclusion
 
@@ -244,12 +244,12 @@ Our own check of the simulator's data is the most important caution. Outages tha
 
 ## Appendix: Reproducing the Results
 
-All code is in the project folder and runs in MATLAB R2025a (the Mapping Toolbox is needed only for the course map in Figure 3); `README.md` lists every file. The course files, including `setParameters.m` and `simulate_attack.m`, are unchanged. From the project folder:
+All code is in the project folder and runs in MATLAB R2025a with the bundled MATPOWER 7.1; `README.md` lists every file. The course files, including `setParameters.m` and `simulate_attack.m`, are unchanged. From the project folder:
 
-- `results = study_defense_placements(1:6, 'fast');` scores the Stage 1 heuristics (Table 2), saved as `analysis/results/status_update_fast.mat`.
+- `results = study_defense_placements(1:6, 'fast');` scores the Stage 1 heuristics (Table 2); `save('analysis/results/status_update_fast.mat', 'results')` stores them for `analyze_placements`.
 - `run_matlab_search('course', 1:6)` and `run_matlab_search('corrected', 1:6)` run the searches of Stage 3 on the course data (Table 1) and the corrected data (Table 6). The six-line searches take about three hours each.
 - `prove_k1_optimal` scores every placement for *k* = 1.
-- `results = verify_final_placements;` scores the recommended placements (`analysis/results/final_plans.csv`) with `simulate_attack` and exports Figure 3; `verify_final_placements(1:6, 'robust_plans.csv')` does the same for the data-robust placements.
+- `results = verify_final_placements;` scores the recommended placements (`analysis/results/final_plans.csv`) with `simulate_attack`; `verify_final_placements(1:6, 'robust_plans.csv')` does the same for the data-robust placements.
 - `resolve_failed_cases(c, n, [], false, listName)` re-solves the non-converged cases listed in `analysis/results/failed_cases*.csv` (several hours); `list_failed_cases` finds the cases that could change a placement's score, and `corrected_contingency_data` builds the corrected data from the results in `analysis/results/resolved/`. `rescore_with_resolved` re-scores the placements with `simulate_attack_with_data`, a copy of `simulate_attack` that takes the data as an input.
-- `A = analyze_placements;` computes every table of the report, and `make_figures` draws Figures 1, 2 and 4–6.
+- `A = analyze_placements;` computes every table of the report, and `make_figures` draws Figures 1–6.
 - `T = verify_with_fast_attack;` checks `fast_attack.m` against the course code.
