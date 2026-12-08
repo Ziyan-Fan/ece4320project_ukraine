@@ -53,16 +53,16 @@
 \maketitle
 
 \begin{abstract}
-Russia's strikes on Ukraine's power system make the placement of scarce air defenses a central question for grid security. Using the course's synthetic 32-bus model of Ukraine's grid, we decide where to place $4k$ missile-defense units on transmission lines against an attacker who observes the defenses and then targets up to $k$ lines, for $k=1,\dots,6$. We wrote an exact, vectorized MATLAB version of the course simulator that scores a six-line placement in under a second instead of hours, and used it in a local search with random restarts over more than 330,000 placements. The recommended placements hold the expected load shed to 3.26--10.95\% of demand, compared with 5.06--35.74\% without defenses, and the $k=1$ placement is proven optimal by exhaustive search. We also show that the course data treat non-converged power flows, most of them inoperable islands, as harmless; counting them raises the expected load shed of the course-optimal placements by up to 5.3 percentage points. Data-robust placements that move two to five units close most of this gap at a cost below one point.
+Russia's strikes on Ukraine's power system make the placement of scarce air defenses a central question for grid security. Using the course's synthetic 32-bus model of Ukraine's grid, we decide where to place $4k$ missile-defense units on transmission lines against an attacker who observes the defenses and then targets up to $k$ lines, for $k=1,\dots,6$. We wrote an exact, vectorized MATLAB version of the course simulator that scores a six-line placement in under a second instead of hours, and used it in a local search with random restarts over more than 330,000 placements. The recommended placements hold the expected load shed to 3.26--10.95\% of demand, compared with 5.06--35.74\% without defenses, and the $k=1$ placement is proven optimal by exhaustive search. We also show that the course data treat non-converged power flows, most of them inoperable islands, as harmless; counting them raises the expected load shed of the recommended placements by up to 5.3 percentage points. Data-robust placements that move two to five units close most of this gap at a cost below one point.
 \end{abstract}
 
 \section*{Executive Summary}
 
 \begin{itemize}[leftmargin=*]
   \item \textbf{Recommendation.} The placements of Table~\ref{tab:plans} reduce the expected load shed by 36--69\% relative to no defense for every attacker capability; all values were confirmed with the unmodified course simulator.
-  \item \textbf{Where to defend.} Every placement protects the same core: the sole connection to the Kharkiv-area load (line~13), the link from the largest generator to the largest load in the Donbas (line~12), a Kyiv-area feeder (line~11), the Odesa generator connection (line~2), the Dnipro--Kryvyi Rih link (line~28) and the sole connection to southern Crimea (line~4). As the attacker grows stronger, units spread to secondary lines in the west and south, with at most three units per line.
+  \item \textbf{Where to defend.} Two lines are protected at every budget: the sole connection to the Kharkiv-area load (line~13) and the sole connection to southern Crimea (line~4). The placements for $k=2$ to~6 share a broader set that adds the link from the largest generator to the largest load in the Donbas (line~12), a Kyiv-area feeder (line~11), the Odesa generator connection (line~2), the Dnipro--Kryvyi Rih link (line~28) and a line in the west (line~21). As the attacker grows stronger, units spread to secondary lines in the west and south, with at most three units per line.
   \item \textbf{Why a search.} The search improves on our status-update plans by up to 1.26\pp{} and on simple rules by up to 18.5\pp{}; moving any unit of the result typically costs about 1\pp.
-  \item \textbf{For an actual deployment.} We recommend the data-robust placements of Table~\ref{tab:robust}. They move units mainly onto line~5, cost 0.2--0.9\pp{} under the course simulator, and hold the corrected expected load shed to 3.26--11.85\%, which is 1.6--4.4\pp{} below the course-optimal placements.
+  \item \textbf{For an actual deployment.} We recommend the data-robust placements of Table~\ref{tab:robust}. They move units mainly onto line~5, cost 0.2--0.9\pp{} under the course simulator, and hold the corrected expected load shed to 3.26--11.85\%, which is 1.6--4.4\pp{} below the placements of Table~\ref{tab:plans}.
 \end{itemize}
 
 \section{Introduction}\label{sec:intro}
@@ -287,7 +287,7 @@ $k$ & \makecell{Course\\data} & \makecell{+\,newly\\converged} & \makecell{+\,al
 \caption{Expected load shed of the recommended placements with corrected values for non-converged cases. ``+\,all solved'' adds the cases that solve with relaxed reactive limits; cases that never solve stay at zero.}\label{tab:corrected}
 \end{table}
 
-The newly converged cases change nothing. The physically infeasible islands do: once they are counted, the attacker's best option for every $k \ge 2$ includes lines 5 and 15, which our placements leave undefended, and the expected load shed rises by 1.8 to at least 5.3\pp. Our placements are optimal for the simulator as provided, but part of their advantage comes from a gap in its data. \S\ref{sec:datarobust} shows that a small change closes most of this gap. The practical lesson is that a defender should treat any pair of lines whose loss cuts off a region with little generation as a high-value target, even when a simulation reports it as harmless (\S\ref{sec:heur}).
+The newly converged cases change nothing. The physically infeasible islands do: once they are counted, the attacker's best option for every $k \ge 2$ includes lines 5 and 15, which our placements leave undefended, and the expected load shed rises by 1.8 to at least 5.3\pp. Under the simulator as provided, our placements are proven optimal only for $k=1$ and are the best our search found for $k=2$ to~6, but part of their advantage comes from a gap in its data. \S\ref{sec:datarobust} shows that a small change closes most of this gap. The practical lesson is that a defender should treat any pair of lines whose loss cuts off a region with little generation as a high-value target, even when a simulation reports it as harmless (\S\ref{sec:heur}).
 
 \subsection{Robustness to Data Limitations}\label{sec:datarobust}
 
@@ -297,7 +297,7 @@ Because the corrected data are a better estimate of the damage, we repeated the 
 \centering\small
 \begin{tabularx}{\textwidth}{@{}crrrrcY@{}}
 \toprule
- & \multicolumn{2}{c}{Course-optimal (Table~\ref{tab:plans})} & \multicolumn{2}{c}{Data-robust} & & \\
+ & \multicolumn{2}{c}{Recommended (Table~\ref{tab:plans})} & \multicolumn{2}{c}{Data-robust} & & \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 $k$ & Course data & Corrected data & Course data & Corrected data & Units moved & Data-robust placement (line$\times$units) \\
 \midrule
@@ -311,12 +311,12 @@ $k$ & Course data & Corrected data & Course data & Corrected data & Units moved 
 \end{tabularx}
 \par\smallskip
 {\footnotesize\raggedright $^{*}$Lower bound (see Table~\ref{tab:corrected}).\par}
-\caption{Expected load shed (\%) of the course-optimal and data-robust placements with the course data and with the corrected data (``+\,all solved'' in Table~\ref{tab:corrected}); bold marks the lower value on each data set. Values for $k \le 5$ were computed with \code{simulate\us{}attack} (course data) and \code{simulate\us{}attack\us{}with\us{}data} (corrected data); the $k=6$ values on the corrected data and of the data-robust placement were computed with \code{fast\us{}attack.m}.}\label{tab:robust}
+\caption{Expected load shed (\%) of the recommended placements (proven optimal under the course simulator for $k=1$, best found by the search for $k=2$ to~6) and the data-robust placements, with the course data and with the corrected data (``+\,all solved'' in Table~\ref{tab:corrected}); bold marks the lower value on each data set. Values for $k \le 5$ were computed with \code{simulate\us{}attack} (course data) and \code{simulate\us{}attack\us{}with\us{}data} (corrected data); the $k=6$ values on the corrected data and of the data-robust placement were computed with \code{fast\us{}attack.m}.}\label{tab:robust}
 \end{table*}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.9\textwidth]{figures/fig6_robust_placements.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig6_robust_placements.pdf}
 \caption{Data-robust placements for (a)~$k=1$ to (f)~$k=6$, drawn as in Figure~\ref{fig:placements}. The percentage in each panel title is the expected load shed with the corrected data, which equals the value with the course data.}\label{fig:robust}
 \end{figure*}
 
@@ -347,7 +347,7 @@ Being next to a large generator is not enough by itself. Lines 2, 11, 12 and 13 
 
 This report recommended where Ukraine's defense ministry should place $4k$ missile-defense units on the transmission lines of a synthetic 32-bus model of its grid, for attackers who can target one to six lines. A fast, exact MATLAB version of the course simulator made it possible to search hundreds of thousands of placements, and every recommendation was confirmed with the course's MATLAB code. The recommended placements reduce the expected load shed by 36--69\% relative to no defense and match or beat every simpler rule we tried. They concentrate on a stable core of lines in the south and east and on the Kyiv feeder, then spread to secondary lines as the threat grows. The one-line placement is provably optimal, the others have only a few close alternatives, and all of them degrade gracefully when the attacker is stronger than planned.
 
-Our own check of the simulator's data is the most important caution. Outages that cut off a region with too little generation, such as the loss of lines 5 and 15 in the west, create islands that cannot be operated, yet the data record them as harmless. Placements tuned to the simulator leave those lines undefended, and their true expected load shed is up to 5.3 points higher than reported. Searching again on corrected data fixes this at little cost: moving two to five units, mainly onto line 5, costs less than one point in the course simulator's measure and lowers the corrected expected load shed by 1.6 to 4.4 points. We recommend these data-robust placements (Table~\ref{tab:robust}) for an actual deployment. More broadly, the analysis supports three conclusions for wartime energy security: protect the few connections whose loss cannot be bypassed, assume the attacker will combine targets, and judge a defense plan by its worst plausible outcome, not only by the numbers a model reports. Defending the grid also cannot replace making it harder to break, through redundant connections, reactive compensation and distributed generation that can keep islands running \cite{iea2026}.
+Our own check of the simulator's data is the most important caution. Outages that cut off a region with too little generation, such as the loss of lines 5 and 15 in the west, create islands that cannot be operated, yet the data record them as harmless. Placements tuned to the simulator leave those lines undefended. Estimated with the corrected contingency data, their expected load shed is 1.8 to at least 5.3 points higher for $k \ge 2$; the $k=6$ estimate is a lower bound, because six-line cases were corrected only where they could affect the six-line placements we studied. Searching again on corrected data fixes this at little cost: moving two to five units, mainly onto line 5, costs less than one point in the course simulator's measure and lowers the corrected expected load shed by 1.6 to 4.4 points. We recommend these data-robust placements (Table~\ref{tab:robust}) for an actual deployment. More broadly, the analysis supports three conclusions for wartime energy security: protect the few connections whose loss cannot be bypassed, assume the attacker will combine targets, and judge a defense plan by its worst plausible outcome, not only by the numbers a model reports. Defending the grid also cannot replace making it harder to break, through redundant connections, reactive compensation and distributed generation that can keep islands running \cite{iea2026}.
 
 \section*{Limitations}
 

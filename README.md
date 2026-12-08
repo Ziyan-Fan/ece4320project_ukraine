@@ -1,18 +1,52 @@
 # ECE 4320 Defend Ukraine: Task 1, Best Defense Locations
 
-Ziyan Fan and Sawyer Faulkner. All analysis runs in MATLAB R2025a; Python is
-used only to turn the Markdown report into PDF.
+Ziyan Fan and Sawyer Faulkner. The recorded searches and all
+scoring ran in MATLAB R2025a. Some of the starting plans came from an earlier
+exploratory Python prototype of the search (the "earlier Python search" starts
+in `run_matlab_search.m` and its logs); the prototype is not in this
+repository. Python is otherwise used only to turn the Markdown report into PDF.
 
 ## Report
 
 | File | What it is |
 |---|---|
-| `option1_final_report.md` | Final report (source) |
-| `ECE4320_Final_Report_Fan_Faulkner.pdf` | Final report, built with `python3 analysis/build_report.py` |
-| `ECE4320_Final_Report_Fan_Faulkner.tex` | ACL-format paper. Generated once by `analysis/build_tex.py`, now edited by hand (the script will not overwrite it); compile with pdfLaTeX + BibTeX. Uses the vector figures `figures/*.pdf` |
+| `ECE4320_Final_Report_Fan_Faulkner.pdf` | **Standard final report** (the main deliverable) |
+| `option1_final_report.md` | Source of the standard report |
+| `ECE4320_Final_Report_Fan_Faulkner_ACL.pdf` | Alternate version of the report in ACL conference format |
+| `ECE4320_Final_Report_Fan_Faulkner.tex` | Source of the ACL version, edited by hand; uses the vector figures `figures/*.pdf` |
 | `references.bib`, `acl.sty`, `acl_natbib.bst` | Bibliography and the official ACL style files ([acl-org/acl-style-files](https://github.com/acl-org/acl-style-files)) used by the `.tex` |
 | `option1_status_update.md` | Earlier status update |
 | `figures/` | Report figures (`.pdf` vector for LaTeX, `.png` for the Markdown PDF), all drawn by `make_figures.m` |
+
+### Building the PDFs
+
+Both PDFs are in the repository, so building them is optional.
+
+**ACL version.** Every file it needs is tracked. With
+[Tectonic](https://tectonic-typesetting.github.io) (it downloads LaTeX packages
+on first use), from the project folder:
+
+```sh
+mkdir -p build
+tectonic --outdir build ECE4320_Final_Report_Fan_Faulkner.tex
+cp build/ECE4320_Final_Report_Fan_Faulkner.pdf ECE4320_Final_Report_Fan_Faulkner_ACL.pdf
+```
+
+Use a separate output folder: the `.tex` has the same base name as the
+standard report, so compiling in place would overwrite that PDF.
+
+**Standard report.** The PDF is made from the Markdown by
+`analysis/build_report.py`, a local-only helper that is no longer tracked, so a
+fresh clone does not contain it. A full clone can restore it from the Git
+history (a shallow clone cannot). It needs Python 3 with `mistune` 3 and Google
+Chrome in `/Applications` (macOS), and it overwrites
+`ECE4320_Final_Report_Fan_Faulkner.pdf`:
+
+```sh
+git show 6d19422:analysis/build_report.py > analysis/build_report.py
+python3 -m pip install "mistune>=3,<4"
+python3 analysis/build_report.py
+```
 
 ## Course files (unchanged)
 
