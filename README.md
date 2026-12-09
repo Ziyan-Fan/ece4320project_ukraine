@@ -48,6 +48,10 @@ python3 -m pip install "mistune>=3,<4"
 python3 analysis/build_report.py
 ```
 
+The version in the Git history predates the page numbers and the page 1 footnote
+with the repository link, so a PDF built with it lacks the page numbers and shows
+the footnote as plain text.
+
 ## Course files (unchanged)
 
 `simulate_attack.m`, `setParameters.m`, `ukraine.m`, `ukraine_coordinates.csv`,
